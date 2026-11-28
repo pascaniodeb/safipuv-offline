@@ -235,3 +235,7 @@ Estos no son del programa: son datos que solo quien llevó el libro puede aclara
 ## Actualización desde la interfaz
 
 Hecha. Pantalla **Actualizaciones**: busca la última Release pública de GitHub (solo al pulsar), descarga el `.zip`, comprueba la firma ed25519 de `SHA256SUMS.txt` y las huellas del zip y del ejecutable, guarda una copia de seguridad, reemplaza el `.exe` (el anterior queda como `.old` y se borra al arrancar) y reabre el programa. No instala versiones iguales, anteriores ni de desarrollo; solo acepta direcciones `https` de GitHub; el zip solo puede traer `safipuv.exe`. El dueño publica con `make release`. Primera versión con esta función: la 006; las anteriores se actualizan a mano una vez.
+
+## Panel, récord de pastores y plantillas
+
+Hechos. **Panel** (`/panel`): ingresos, egresos y saldo de los últimos 12 meses por moneda (sin mezclarlas), con el mes de mayor ingreso y de mayor egreso, dos gráficas en SVG (sin librerías ni scripts) y la tabla de datos; en pantallas angostas quedan las cifras. **Récord de pastores** (`/pastores`): por año, en qué meses entregó cada pastor y cuánto en total por moneda, con Excel. **Plantillas**: `/plantillas/reportes.xlsx` es la plantilla de importación de reportes con el formato de v4 y los pastores de su último mes ya escritos; `/plantillas/contabilidad.xlsx` es la de asientos de contabilidad, que se importa desde la pantalla Asientos (todo o nada, con las filas con problema).

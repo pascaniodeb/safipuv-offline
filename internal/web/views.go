@@ -21,7 +21,7 @@ import (
 var templateFS embed.FS
 
 // pages son las plantillas de contenido; todas comparten templates/layout.html.
-var pages = []string{"acceso", "inicio", "mes", "contabilidad", "asientos", "anular-asiento", "cadena", "envios", "confirmar-envios", "emergencia", "revocar-emergencia", "identidad", "importar", "fondos", "fondo", "matriz", "unica", "copias", "salir", "salida", "actualizaciones", "actualizando", "error"}
+var pages = []string{"acceso", "inicio", "mes", "contabilidad", "asientos", "anular-asiento", "cadena", "envios", "confirmar-envios", "emergencia", "revocar-emergencia", "identidad", "importar", "fondos", "fondo", "matriz", "unica", "copias", "salir", "salida", "panel", "record", "actualizaciones", "actualizando", "error"}
 
 // templates parseadas una vez al arrancar: cada página con el layout común.
 var templates = parseTemplates()

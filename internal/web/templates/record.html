@@ -1,0 +1,58 @@
+{{define "content"}}
+<div class="titulo-pagina">
+  <h1>Récord de pastores</h1>
+  <div class="acciones-pagina">
+    {{if .View}}<a class="boton" href="/pastores/excel?anio={{.Year}}">Descargar en Excel</a>{{end}}
+    <a class="boton" href="/">Inicio</a>
+  </div>
+</div>
+
+{{if .View}}
+<nav class="pestanas-mes" aria-label="Año">
+  {{range .Years}}{{if .Active}}<a href="/pastores?anio={{.Year}}" class="activo" aria-current="page">{{.Year}}</a>{{else}}<a href="/pastores?anio={{.Year}}">{{.Year}}</a>{{end}}{{end}}
+</nav>
+
+<div class="kpis">
+  <article class="kpi"><h2>Pastores con entregas</h2><p class="kpi-valor">{{len .View.Rows}}</p><p class="kpi-nota">En {{.Year}}</p></article>
+  <article class="kpi"><h2>Meses cargados</h2><p class="kpi-valor">{{.View.MonthsWithData}} de 12</p><p class="kpi-nota">Con ellos se mide el récord</p></article>
+  <article class="kpi"><h2>Récord perfecto</h2><p class="kpi-valor">{{.View.Perfect}}</p><p class="kpi-nota">Entregaron en todos los meses cargados</p></article>
+</div>
+
+<section class="panel">
+  {{if .View.Rows}}
+  <div class="tabla-wrap">
+    <table class="tabla">
+      <thead>
+        <tr><th scope="col">Pastor</th><th scope="col">Iglesia</th><th scope="col">Meses con entrega</th><th scope="col">Récord</th><th scope="col" class="num">Total Bs</th><th scope="col" class="num">Total USD</th><th scope="col" class="num">Total COP</th></tr>
+      </thead>
+      <tbody>
+        {{range .View.Rows}}
+        {{$row := .}}
+        <tr>
+          <th scope="row" data-label="Pastor">{{.Pastor}}</th>
+          <td data-label="Iglesia">{{.Church}}</td>
+          <td data-label="Meses con entrega">
+            <ol class="racha" aria-label="Meses con entrega">
+              {{range $.View.Months}}<li class="{{if index $row.Months .}}racha-si{{else}}racha-no{{end}}" title="{{monthLabel .}}"><span class="solo-lector">{{monthLabel .}}: {{if index $row.Months .}}entregó{{else}}sin entrega{{end}}</span><span aria-hidden="true">{{monthShort .}}</span></li>{{end}}
+            </ol>
+          </td>
+          <td data-label="Récord">{{.Delivered}} de {{$.View.MonthsWithData}}</td>
+          <td class="num" data-label="Total Bs">{{monto "VES" .Total.VES}}</td>
+          <td class="num" data-label="Total USD">{{monto "USD" .Total.USD}}</td>
+          <td class="num" data-label="Total COP">{{monto "COP" .Total.COP}}</td>
+        </tr>
+        {{end}}
+      </tbody>
+    </table>
+  </div>
+  {{else}}
+  <p>Aún no hay entregas de pastores en {{.Year}}.</p>
+  {{end}}
+</section>
+{{else}}
+<div class="vacio">
+  <p>Aún no hay meses. Importe el primero para ver el récord de sus pastores.</p>
+  <p><a class="boton boton-principal" href="/importar">Importar un mes</a></p>
+</div>
+{{end}}
+{{end}}

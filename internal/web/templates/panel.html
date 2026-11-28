@@ -1,0 +1,65 @@
+{{define "grafica"}}
+<figure class="grafica-wrap">
+  <figcaption class="grafica-titulo">{{.Title}}</figcaption>
+  <svg class="grafica" viewBox="0 0 {{.Width}} {{.Height}}" role="img" aria-label="{{.Title}}">
+    <title>{{.Title}}</title>
+    {{range .Lines}}<line class="{{.Class}}" x1="{{.X1}}" y1="{{.Y1}}" x2="{{.X2}}" y2="{{.Y2}}"/>{{end}}
+    {{range .Rects}}<rect class="{{.Class}}" x="{{.X}}" y="{{.Y}}" width="{{.W}}" height="{{.H}}"><title>{{.Title}}</title></rect>{{end}}
+    {{range .Texts}}<text class="grafica-texto" x="{{.X}}" y="{{.Y}}" text-anchor="{{.Anchor}}">{{.Text}}</text>{{end}}
+  </svg>
+</figure>
+{{end}}
+
+{{define "content"}}
+<div class="titulo-pagina">
+  <h1>Panel</h1>
+  <a class="boton" href="/">Inicio</a>
+</div>
+
+<nav class="pestanas-mes" aria-label="Moneda">
+  {{range .Currencies}}{{if .Active}}<a href="/panel?moneda={{.Code}}" class="activo" aria-current="page">{{.Label}}</a>{{else}}<a href="/panel?moneda={{.Code}}">{{.Label}}</a>{{end}}{{end}}
+</nav>
+
+{{if .View.Months}}
+<div class="kpis">
+  <article class="kpi"><h2>Ingresos</h2><p class="kpi-valor">{{monto $.Currency .View.TotalIncome}}</p><p class="kpi-nota">Últimos {{len .View.Months}} meses</p></article>
+  <article class="kpi"><h2>Egresos</h2><p class="kpi-valor">{{monto $.Currency .View.TotalExpense}}</p><p class="kpi-nota">Últimos {{len .View.Months}} meses</p></article>
+  <article class="kpi"><h2>Saldo actual</h2><p class="kpi-valor">{{monto $.Currency .View.Closing}}</p><p class="kpi-nota">Al cierre del último mes</p></article>
+  {{with .View.BestIncome}}<article class="kpi"><h2>Mayor ingreso</h2><p class="kpi-valor">{{monto $.Currency .Income}}</p><p class="kpi-nota"><a href="/meses/{{.Month}}">{{.Label}}</a></p></article>{{end}}
+  {{with .View.BestExpense}}<article class="kpi"><h2>Mayor egreso</h2><p class="kpi-valor">{{monto $.Currency .Expense}}</p><p class="kpi-nota"><a href="/meses/{{.Month}}">{{.Label}}</a></p></article>{{end}}
+</div>
+
+<section class="panel panel-grafica">
+  {{template "grafica" .Income}}
+  <p class="leyenda"><span class="leyenda-ingreso">Ingresos</span> <span class="leyenda-egreso">Egresos</span></p>
+</section>
+
+<section class="panel panel-grafica">
+  {{template "grafica" .Closing}}
+</section>
+
+<section class="panel">
+  <h2>Datos de los gráficos</h2>
+  <div class="tabla-wrap">
+    <table class="tabla">
+      <thead><tr><th scope="col">Mes</th><th scope="col" class="num">Ingresos</th><th scope="col" class="num">Egresos</th><th scope="col" class="num">Saldo al cierre</th></tr></thead>
+      <tbody>
+        {{range .View.Months}}
+        <tr>
+          <th scope="row" data-label="Mes"><a href="/meses/{{.Month}}">{{.Label}}</a>{{if .FromBook}} <span class="insignia">Historial</span>{{end}}</th>
+          <td class="num" data-label="Ingresos">{{monto $.Currency .Income}}</td>
+          <td class="num" data-label="Egresos">{{monto $.Currency .Expense}}</td>
+          <td class="num" data-label="Saldo al cierre">{{monto $.Currency .Closing}}</td>
+        </tr>
+        {{end}}
+      </tbody>
+    </table>
+  </div>
+</section>
+{{else}}
+<div class="vacio">
+  <p>Aún no hay meses con contabilidad. Importe un reporte o el historial de su libro.</p>
+  <p><a class="boton boton-principal" href="/importar">Importar un mes</a></p>
+</div>
+{{end}}
+{{end}}

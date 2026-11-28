@@ -5,6 +5,7 @@
 package app
 
 import (
+	"fmt"
 	"math/big"
 	"strconv"
 	"strings"
@@ -82,4 +83,16 @@ func firstOf(values ...string) string {
 	}
 
 	return ""
+}
+
+var shortMonthNames = [...]string{"ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic"}
+
+// MonthShort abrevia un mes AAAA-MM: «2026-07» → «jul».
+func MonthShort(month string) string {
+	var year, number int
+	if _, err := fmt.Sscanf(month, "%d-%d", &year, &number); err != nil || number < 1 || number > 12 {
+		return month
+	}
+
+	return shortMonthNames[number-1]
 }
