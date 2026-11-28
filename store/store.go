@@ -139,8 +139,27 @@ CREATE TABLE identity (
 ALTER TABLE emergencies ADD COLUMN name TEXT NOT NULL DEFAULT '';
 `
 
+// schemaV6 lleva los pagos de las deducciones como en v4: la deuda con el distrito, la región y la nación se lleva por
+// moneda de origen, y cada renglón de pago dice cuánto de esa deuda se aplica y cuánto se pagó, en la misma moneda o en otra.
+// Cada pago deja su asiento (posting_id) y se borra junto con él.
+const schemaV6 = `
+CREATE TABLE deduction_payments (
+	id               INTEGER PRIMARY KEY,
+	month            TEXT NOT NULL REFERENCES months(month),
+	level            TEXT NOT NULL CHECK (level IN ('district','region','nation')),
+	applied_currency TEXT NOT NULL CHECK (applied_currency IN ('ves','usd','cop')),
+	applied          TEXT NOT NULL,
+	paid_currency    TEXT NOT NULL CHECK (paid_currency IN ('ves','usd','cop')),
+	paid             TEXT NOT NULL,
+	posting_id       INTEGER NOT NULL REFERENCES postings(id),
+	created_at       TEXT NOT NULL
+);
+CREATE INDEX deduction_payments_month ON deduction_payments(month, level);
+CREATE INDEX deduction_payments_posting ON deduction_payments(posting_id);
+`
+
 // migrations son los pasos del esquema, en orden: el paso n lleva la base de la versión n-1 a la n.
-var migrations = []string{schemaV1, schemaV2, schemaV3, schemaV4, schemaV5}
+var migrations = []string{schemaV1, schemaV2, schemaV3, schemaV4, schemaV5, schemaV6}
 
 // SchemaVersion es la versión del esquema. Una base más nueva que el programa no se abre.
 var SchemaVersion = len(migrations)

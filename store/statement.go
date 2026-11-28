@@ -246,7 +246,19 @@ func (s *Store) Postings(month string) ([]Posting, error) {
 
 // Unpost quita un asiento registrado a mano.
 func (s *Store) Unpost(id int64) error {
-	result, err := s.db.Exec("DELETE FROM postings WHERE id = ?", id)
+	tx, err := s.db.Begin()
+	if err != nil {
+		return err
+	}
+
+	defer func() { _ = tx.Rollback() }()
+
+	// Un asiento que fue el pago de una deducción se lleva sus renglones: la deuda vuelve a quedar pendiente.
+	if _, err := tx.Exec("DELETE FROM deduction_payments WHERE posting_id = ?", id); err != nil {
+		return err
+	}
+
+	result, err := tx.Exec("DELETE FROM postings WHERE id = ?", id)
 	if err != nil {
 		return err
 	}
@@ -255,7 +267,7 @@ func (s *Store) Unpost(id int64) error {
 		return fmt.Errorf("no hay un asiento con el número %d", id)
 	}
 
-	return nil
+	return tx.Commit()
 }
 
 // SetOpening fija el saldo de apertura de un mes: el primero que se lleva, o cuando se empieza desde un saldo contado.

@@ -11,6 +11,9 @@ import (
 // programa, igual que en v4, y no un dato de cada declaración.
 var emergencyKeys = []Key{Diezmos}
 
+// EmergencyKeys son las ofrendas que alcanza una deducción especial.
+func EmergencyKeys() []Key { return append([]Key{}, emergencyKeys...) }
+
 var monthShape = regexp.MustCompile(`^\d{4}-(0[1-9]|1[0-2])$`)
 
 // Emergency es una emergencia económica nacional: de un mes a otro, el porcentaje indicado de lo que los

@@ -1,29 +1,46 @@
 {{define "content"}}
 <div class="titulo-pagina">
-  <h1>Confirmar envíos de {{.Label}}</h1>
-  <a class="boton" href="/meses/{{.Mes}}/envios?moneda={{.Currency}}">Volver a la vista previa</a>
+  <h1>Confirmar pago a {{.Destination.Label}}</h1>
+  <a class="boton" href="/meses/{{.Mes}}/envios">Volver a Envíos</a>
 </div>
 {{template "month-tabs" .}}
 
-{{if .Error}}
-<div class="aviso aviso-error" role="alert">{{.Error}}</div>
-{{else if .FromBook}}
-<section class="panel panel-aviso"><h2>Mes de historial</h2><p>{{.Notice}}</p></section>
-{{else}}
-<section class="panel panel-aviso">
-  <h2>Revise antes de registrar</h2>
-  <p>Esta acción registrará {{len .Suggestions}} asientos en {{.CurrencyTag}}. Si los envíos ya fueron asentados, el almacén rechazará el reenvío para no duplicarlos.</p>
-</section>
 <section class="panel">
-  <h2>Envíos que se registrarán</h2>
-  {{template "suggestions-table" .}}
+  <h2>Qué se va a registrar</h2>
+  <p class="sub">Revise las conversiones. Nada se guarda hasta que confirme.</p>
+  <div class="tabla-wrap">
+    <table class="tabla">
+      <thead><tr><th scope="col">Renglón</th><th scope="col" class="num">Se salda de la deuda</th><th scope="col" class="num">Se paga</th></tr></thead>
+      <tbody>
+        {{range $i, $line := .Lines}}
+        <tr>
+          <th scope="row" data-label="Renglón">{{inc $i}}</th>
+          <td class="num" data-label="Se salda de la deuda">{{monto (currencyCode $line.AppliedCurrency) $line.Applied}}</td>
+          <td class="num" data-label="Se paga">{{monto (currencyCode $line.PaidCurrency) $line.Paid}}</td>
+        </tr>
+        {{end}}
+      </tbody>
+    </table>
+  </div>
+
+  <h3 class="nivel-titulo">El asiento {{.Destination.Code}} llevará</h3>
+  <p><span class="monto">{{monto "VES" (index .TotalPaid 0)}}</span> · <span class="monto">{{monto "USD" (index .TotalPaid 1)}}</span> · <span class="monto">{{monto "COP" (index .TotalPaid 2)}}</span></p>
+
+  <h3 class="nivel-titulo">Quedará pendiente de la deuda</h3>
+  <p><span class="monto">{{monto "VES" (index .After 0)}}</span> · <span class="monto">{{monto "USD" (index .After 1)}}</span> · <span class="monto">{{monto "COP" (index .After 2)}}</span></p>
+
+  <form method="post" action="/meses/{{.Mes}}/envios/{{.Slug}}/pagar" class="formulario">
+    <input type="hidden" name="csrf" value="{{.Base.CSRF}}">
+    <input type="hidden" name="confirmar" value="si">
+    <input type="hidden" name="fecha" value="{{.Date}}">
+    <input type="hidden" name="referencia" value="{{.Reference}}">
+    {{range .Hidden}}
+    <input type="hidden" name="{{printf "aplicar%d" .N}}" value="{{.Applied}}">
+    <input type="hidden" name="{{printf "de%d" .N}}" value="{{.From}}">
+    <input type="hidden" name="{{printf "en%d" .N}}" value="{{.In}}">
+    {{end}}
+    <button class="boton boton-principal" type="submit">Confirmar y asentar</button>
+    <a class="boton" href="/meses/{{.Mes}}/envios">Cancelar</a>
+  </form>
 </section>
-<form method="post" action="/meses/{{.Mes}}/envios" class="acciones-confirmacion">
-  <input type="hidden" name="csrf" value="{{.Base.CSRF}}">
-  <input type="hidden" name="moneda" value="{{.Currency}}">
-  <input type="hidden" name="confirmar" value="si">
-  <button class="boton boton-principal" type="submit">Sí, asentar estos envíos</button>
-  <a class="boton" href="/meses/{{.Mes}}/envios?moneda={{.Currency}}">No, volver</a>
-</form>
-{{end}}
 {{end}}

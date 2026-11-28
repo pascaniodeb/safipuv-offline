@@ -57,7 +57,11 @@ func parseTemplates() map[string]*template.Template {
 
 			return name
 		},
-		"fieldError": func(data baseData, field string) string { return data.FieldErrors[field] },
+		"inc":          func(n int) int { return n + 1 },
+		"levelSlug":    levelSlug,
+		"currencyName": func(currency string) string { return currencyNames[currency] },
+		"currencyCode": currencyCode,
+		"fieldError":   func(data baseData, field string) string { return data.FieldErrors[field] },
 	}
 
 	parsed := make(map[string]*template.Template, len(pages))
@@ -148,20 +152,6 @@ type cadenaData struct {
 	Base   baseData
 	Months []accounting.Month
 	Breaks []cadenaBreak
-}
-
-type enviosData struct {
-	Base        baseData
-	Mes         string
-	Label       string
-	Section     string
-	Currency    string
-	CurrencyTag string
-	Suggestions []store.Suggestion
-	Paid        map[string]*big.Rat
-	Error       string
-	FromBook    bool
-	Notice      string
 }
 
 type emergenciaData struct {

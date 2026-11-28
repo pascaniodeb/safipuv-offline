@@ -10,6 +10,7 @@ import (
 
 // ShareLine es lo que una ofrenda (o una parte de ella, como el Núcleo de Estudio) le deja a un nivel, en cada moneda.
 type ShareLine struct {
+	Key    engine.Key // la ofrenda de donde sale (el Núcleo de Estudio sale del Poder del Uno)
 	Label  string
 	Amount accounting.Balance
 }
@@ -54,6 +55,7 @@ func roundCents(value *big.Rat) *big.Rat {
 // último paso (el nivel nacional en las cascadas), de modo que las partes de cada ofrenda suman exactamente lo recibido.
 func Shares(lines []store.ReceivedLine, rules engine.Rules) ([]LevelShare, error) {
 	type slot struct {
+		key    engine.Key
 		label  string
 		amount accounting.Balance
 	}
@@ -95,7 +97,7 @@ func Shares(lines []store.ReceivedLine, rules engine.Rules) ([]LevelShare, error
 
 				entry := byLevel[part.Level][id]
 				if entry == nil {
-					entry = &slot{label: label, amount: accounting.Zero()}
+					entry = &slot{key: line.Key, label: label, amount: accounting.Zero()}
 					byLevel[part.Level][id] = entry
 					order[part.Level] = append(order[part.Level], id)
 				}
@@ -123,7 +125,7 @@ func Shares(lines []store.ReceivedLine, rules engine.Rules) ([]LevelShare, error
 
 		for _, id := range order[level] {
 			entry := byLevel[level][id]
-			share.Lines = append(share.Lines, ShareLine{Label: entry.label, Amount: entry.amount})
+			share.Lines = append(share.Lines, ShareLine{Key: entry.key, Label: entry.label, Amount: entry.amount})
 			share.Total = share.Total.Plus(entry.amount)
 		}
 

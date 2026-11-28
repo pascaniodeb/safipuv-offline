@@ -5,34 +5,126 @@
 </div>
 {{template "month-tabs" .}}
 
-<section class="panel">
-  <h2>Vista previa</h2>
-  <form method="get" action="/meses/{{.Mes}}/envios" class="fila-form">
-    <label for="moneda">Moneda de pago</label>
-    <select id="moneda" name="moneda">
-      {{if eq .Currency "ves"}}<option value="ves" selected>Bolívares (VES)</option>{{else}}<option value="ves">Bolívares (VES)</option>{{end}}
-      {{if eq .Currency "usd"}}<option value="usd" selected>Dólares (USD)</option>{{else}}<option value="usd">Dólares (USD)</option>{{end}}
-      {{if eq .Currency "cop"}}<option value="cop" selected>Pesos (COP)</option>{{else}}<option value="cop">Pesos (COP)</option>{{end}}
-    </select>
-    <button class="boton" type="submit">Ver sugerencias</button>
-  </form>
-  <p class="ayuda">Esta vista no registra asientos. Primero revise los montos y luego pase a la confirmación.</p>
-</section>
-
-{{if .Error}}
-<div class="aviso aviso-error" role="alert">{{.Error}}</div>
-{{else}}
-<section class="panel">
-  <h2>Lo sugerido en {{.CurrencyTag}}</h2>
-  {{template "suggestions-table" .}}
-</section>
-
 {{if .FromBook}}
 <section class="panel panel-aviso"><h2>Mes de historial</h2><p>{{.Notice}}</p></section>
-{{else if .Suggestions}}
-<div class="acciones-confirmacion">
-  <a class="boton boton-principal" href="/meses/{{.Mes}}/envios/confirmar?moneda={{.Currency}}">Revisar y confirmar</a>
-</div>
+{{else if .Error}}
+<div class="aviso aviso-error" role="alert">{{.Error}}</div>
+{{else}}
+<p class="sub">Lo que debe enviar a cada destino, en las monedas en que se recibió. Puede pagarlo todo o una parte, en una o varias monedas: lo que se paga en otra moneda se convierte con las tasas del mes ({{ve .View.RateUSD}} Bs por dólar y {{ve .View.RateCOP}} pesos por bolívar) y la deuda sigue contándose en su moneda de origen.</p>
+
+{{range .View.Destinations}}
+{{$slug := levelSlug .Level}}
+<section class="panel">
+  <h2>{{.Label}} <span class="insignia">{{.Code}}</span>{{if .Special}} <span class="insignia insignia-emergencia">Incluye deducción especial</span>{{end}}</h2>
+
+  <div class="tabla-wrap">
+    <table class="tabla">
+      <thead><tr><th scope="col"></th><th scope="col" class="num">Bolívares</th><th scope="col" class="num">Dólares</th><th scope="col" class="num">Pesos</th></tr></thead>
+      <tbody>
+        <tr><th scope="row" data-label="Concepto">Debe</th><td class="num" data-label="Bolívares">{{monto "VES" .Owed.VES}}</td><td class="num" data-label="Dólares">{{monto "USD" .Owed.USD}}</td><td class="num" data-label="Pesos">{{monto "COP" .Owed.COP}}</td></tr>
+        <tr><th scope="row" data-label="Concepto">Ya aplicado</th><td class="num" data-label="Bolívares">{{monto "VES" .Applied.VES}}</td><td class="num" data-label="Dólares">{{monto "USD" .Applied.USD}}</td><td class="num" data-label="Pesos">{{monto "COP" .Applied.COP}}</td></tr>
+      </tbody>
+      <tfoot>
+        <tr><th scope="row" data-label="Concepto">Pendiente</th><td class="num" data-label="Bolívares">{{monto "VES" .Pending.VES}}</td><td class="num" data-label="Dólares">{{monto "USD" .Pending.USD}}</td><td class="num" data-label="Pesos">{{monto "COP" .Pending.COP}}</td></tr>
+      </tfoot>
+    </table>
+  </div>
+
+  {{if .Payments}}
+  <h3 class="nivel-titulo">Pagos hechos</h3>
+  <div class="tabla-wrap">
+    <table class="tabla">
+      <thead><tr><th scope="col">Asiento</th><th scope="col">Se aplicó a la deuda en</th><th scope="col">Se pagó</th><th scope="col">Acción</th></tr></thead>
+      <tbody>
+        {{range .Payments}}
+        <tr>
+          <th scope="row" data-label="Asiento">{{.PostingID}}</th>
+          <td data-label="Se aplicó a la deuda en">{{monto (currencyCode .AppliedCurrency) .Applied}}</td>
+          <td data-label="Se pagó">{{monto (currencyCode .PaidCurrency) .Paid}}</td>
+          <td data-label="Acción"><a class="boton boton-peligro" href="/meses/{{$.Mes}}/asientos/{{.PostingID}}/anular">Anular</a></td>
+        </tr>
+        {{end}}
+      </tbody>
+    </table>
+  </div>
+  {{end}}
+
+  {{if or (gt .Pending.VES.Sign 0) (gt .Pending.USD.Sign 0) (gt .Pending.COP.Sign 0)}}
+  <h3 class="nivel-titulo">Pagar todo lo pendiente</h3>
+  <form method="post" action="/meses/{{$.Mes}}/envios/{{$slug}}/revisar" class="formulario">
+    <input type="hidden" name="csrf" value="{{$.Base.CSRF}}">
+    <input type="hidden" name="modo" value="todo">
+    <div class="rejilla-form">
+      <div class="campo">
+        <label for="en-{{$slug}}">Pagar en</label>
+        <select id="en-{{$slug}}" name="en">
+          <option value="origen">La misma moneda en que se recibió</option>
+          <option value="ves">Todo en bolívares</option>
+          <option value="usd">Todo en dólares</option>
+          <option value="cop">Todo en pesos</option>
+        </select>
+      </div>
+      <div class="campo">
+        <label for="fecha-{{$slug}}">Fecha del pago</label>
+        <input id="fecha-{{$slug}}" type="date" name="fecha">
+      </div>
+      <div class="campo">
+        <label for="ref-{{$slug}}">Referencia</label>
+        <input id="ref-{{$slug}}" name="referencia" autocomplete="off">
+      </div>
+    </div>
+    <button class="boton boton-principal" type="submit">Revisar pago</button>
+  </form>
+
+  <details class="desplegable">
+  <summary>Pagar una parte o repartir entre monedas</summary>
+  <p class="ayuda">Cada renglón dice cuánto de la deuda en una moneda se salda y con qué moneda se paga. Puede usar varios renglones, incluso de la misma deuda.</p>
+  <form method="post" action="/meses/{{$.Mes}}/envios/{{$slug}}/revisar" class="formulario">
+    <input type="hidden" name="csrf" value="{{$.Base.CSRF}}">
+    <input type="hidden" name="modo" value="partes">
+    {{range $i := $.Rows}}
+    <div class="rejilla-form fila-pago">
+      <div class="campo">
+        <label for="de{{$i}}-{{$slug}}">Renglón {{$i}}: deuda en</label>
+        <select id="de{{$i}}-{{$slug}}" name="{{printf "de%d" $i}}">
+          <option value="">—</option>
+          <option value="ves">Bolívares</option>
+          <option value="usd">Dólares</option>
+          <option value="cop">Pesos</option>
+        </select>
+      </div>
+      <div class="campo">
+        <label for="ap{{$i}}-{{$slug}}">Monto de la deuda a saldar</label>
+        <input id="ap{{$i}}-{{$slug}}" name="{{printf "aplicar%d" $i}}" inputmode="decimal" autocomplete="off">
+      </div>
+      <div class="campo">
+        <label for="en{{$i}}-{{$slug}}">Pagarlo en</label>
+        <select id="en{{$i}}-{{$slug}}" name="{{printf "en%d" $i}}">
+          <option value="">La misma moneda</option>
+          <option value="ves">Bolívares</option>
+          <option value="usd">Dólares</option>
+          <option value="cop">Pesos</option>
+        </select>
+      </div>
+    </div>
+    {{end}}
+    <div class="rejilla-form">
+      <div class="campo">
+        <label for="fechap-{{$slug}}">Fecha del pago</label>
+        <input id="fechap-{{$slug}}" type="date" name="fecha">
+      </div>
+      <div class="campo">
+        <label for="refp-{{$slug}}">Referencia</label>
+        <input id="refp-{{$slug}}" name="referencia" autocomplete="off">
+      </div>
+    </div>
+    <button class="boton" type="submit">Revisar pago</button>
+  </form>
+  </details>
+  {{else}}
+  <p class="aviso aviso-ok" role="status">Este destino está saldado en todas sus monedas.</p>
+  {{end}}
+</section>
 {{end}}
 {{end}}
 {{end}}
