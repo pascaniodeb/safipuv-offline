@@ -48,6 +48,12 @@ type Config struct {
 	// DataDir es la carpeta de datos de SAFIPUV. Los temporales de descarga se escriben aquí
 	// (nunca en /tmp) y siempre se borran. Vacío usa os.TempDir().
 	DataDir string
+
+	// Updater busca y descarga versiones nuevas; nil usa GitHub de verdad. ExePath es el ejecutable en uso (vacío:
+	// el del proceso). Relaunch arranca la copia nueva tras instalar (nil: la real).
+	Updater  Updater
+	ExePath  string
+	Relaunch func() error
 }
 
 // Server es el servidor local con la interfaz incluida.
@@ -59,6 +65,9 @@ type Server struct {
 
 	// shutdownDelay es la espera entre la despedida y el apagado; las pruebas la ponen en cero.
 	shutdownDelay time.Duration
+
+	update   updateState // lo último que se averiguó al buscar actualizaciones
+	updating sync.Mutex  // una sola instalación a la vez
 
 	mu       sync.Mutex
 	sessions map[string]*session
@@ -165,6 +174,9 @@ func New(cfg Config) (*Server, error) {
 	mux.HandleFunc("POST /meses/{mes}/envios", s.requireAuth(s.checkOrigin(s.handleEnviosPost)))
 	mux.HandleFunc("GET /importar", s.requireAuth(s.handleImportar))
 	mux.HandleFunc("POST /importar", s.requireAuth(s.checkOrigin(s.handleImportarPost)))
+	mux.HandleFunc("GET /actualizaciones", s.requireAuth(s.handleActualizaciones))
+	mux.HandleFunc("POST /actualizaciones/buscar", s.requireAuth(s.checkOrigin(s.handleActualizacionesBuscar)))
+	mux.HandleFunc("POST /actualizaciones/instalar", s.requireAuth(s.checkOrigin(s.handleActualizacionesInstalar)))
 	mux.HandleFunc("GET /copias", s.requireSession(s.handleCopias))
 	mux.HandleFunc("POST /copias/restaurar", s.requireSession(s.checkOrigin(s.handleCopiasRestaurar)))
 	mux.HandleFunc("GET /salir", s.requireSession(s.handleSalir))

@@ -27,13 +27,13 @@ const executablePath = process.env.CHROME_BIN || '/Applications/Google Chrome.ap
 const browser = await puppeteer.launch({headless: true, executablePath});
 const page = await browser.newPage();
 const widths = [360, 390, 768, 1024, 1280, 1920];
-const routes = new Set(['/','/importar','/cadena','/deduccion-especial','/identidad','/fondos','/unica','/copias','/salir','/salir/hecho']);
+const routes = new Set(['/','/importar','/cadena','/deduccion-especial','/identidad','/fondos','/unica','/copias','/actualizaciones','/salir','/salir/hecho']);
 const failures = [];
 
 // Las descargas de Excel no son pantallas: se excluyen de la auditoría visual.
 const screenPath = href =>
   !href.endsWith('/excel') &&
-  (href === '/' || ['/meses','/fondos','/unica','/importar','/cadena','/deduccion-especial','/identidad','/copias','/salir'].some(base => href.startsWith(base)));
+  (href === '/' || ['/meses','/fondos','/unica','/importar','/cadena','/deduccion-especial','/identidad','/copias','/actualizaciones','/salir'].some(base => href.startsWith(base)));
 
 const visit = async route => {
   const response = await page.goto(new URL(route, url).href, {waitUntil: 'domcontentloaded'});

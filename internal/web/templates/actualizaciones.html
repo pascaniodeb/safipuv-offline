@@ -1,0 +1,39 @@
+{{define "content"}}
+<div class="titulo-pagina">
+  <h1>Actualizaciones</h1>
+  <a class="boton" href="/">Inicio</a>
+</div>
+
+<section class="panel">
+  <h2>Versión instalada</h2>
+  <p><strong>{{.Version}}</strong></p>
+  {{if .Development}}
+  <p class="sub">Esta es una versión de desarrollo: no se actualiza sola.</p>
+  {{else}}
+  <p class="sub">Al buscar, el programa consulta GitHub. Solo se conecta a internet cuando usted lo pide.</p>
+  <form method="post" action="/actualizaciones/buscar" class="formulario">
+    <input type="hidden" name="csrf" value="{{.Base.CSRF}}">
+    <button class="boton boton-principal" type="submit">Buscar actualización</button>
+  </form>
+  {{end}}
+</section>
+
+{{if .State.Checked}}
+<section class="panel" aria-live="polite">
+  <h2>Resultado</h2>
+  {{if .State.Message}}
+  <p class="aviso aviso-error" role="alert">{{.State.Message}}</p>
+  {{else if .State.Newer}}
+  <p class="aviso aviso-aviso" role="status">Hay una versión nueva: <strong>{{.State.Release.Tag}}</strong>.</p>
+  {{with .State.Release.Notes}}<p class="notas-version">{{.}}</p>{{end}}
+  <p class="sub">Antes de instalar se guarda una copia de seguridad de sus datos. El programa se cerrará y se volverá a abrir solo.</p>
+  <form method="post" action="/actualizaciones/instalar" class="formulario">
+    <input type="hidden" name="csrf" value="{{.Base.CSRF}}">
+    <button class="boton boton-principal" type="submit">Instalar {{.State.Release.Tag}} ahora</button>
+  </form>
+  {{else}}
+  <p class="aviso aviso-ok" role="status">Ya tiene la versión más reciente ({{.Version}}).</p>
+  {{end}}
+</section>
+{{end}}
+{{end}}

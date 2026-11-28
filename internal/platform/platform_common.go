@@ -228,3 +228,9 @@ func OpenBrowser(url string) error {
 func ShowMessageBox(title, message string) {
 	showMessageBox(title, message)
 }
+
+// Relaunch arranca otra copia del ejecutable, separada del proceso actual, con variables de entorno extra. La usa la
+// actualización: la copia nueva espera a que esta termine y entonces toma el lugar del programa.
+func Relaunch(exe string, extraEnv ...string) error {
+	return relaunch(exe, extraEnv)
+}

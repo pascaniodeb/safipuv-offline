@@ -15,12 +15,14 @@ import (
 	"runtime"
 	"strconv"
 	"strings"
+	"time"
 
 	"github.com/pascaniodeb/safipuv-offline/accounting"
 	"github.com/pascaniodeb/safipuv-offline/contabilidad"
 	"github.com/pascaniodeb/safipuv-offline/engine"
 	"github.com/pascaniodeb/safipuv-offline/internal/app"
 	"github.com/pascaniodeb/safipuv-offline/internal/platform"
+	"github.com/pascaniodeb/safipuv-offline/internal/update"
 	"github.com/pascaniodeb/safipuv-offline/internal/web"
 	"github.com/pascaniodeb/safipuv-offline/legacy"
 	"github.com/pascaniodeb/safipuv-offline/store"
@@ -417,8 +419,24 @@ func serve(out io.Writer, db *store.Store, dataDir string, port int, noBrowser b
 
 	platform.Logf("inicio: versión %s, datos en %s", version, dataDir)
 
-	// Puerto y bloqueo de instancia única.
-	port, lock, err := reservarPuerto(port)
+	// Tras una actualización, el ejecutable anterior quedó apartado como .old: se borra.
+	if exe, exeErr := os.Executable(); exeErr == nil {
+		update.CleanOld(exe)
+	}
+
+	// Puerto y bloqueo de instancia única. Si esta copia nació de una actualización, la anterior todavía se está
+	// cerrando: se espera (hasta 30 s) a que suelte el bloqueo en vez de dar el programa por ya abierto.
+	deseado := port
+	port, lock, err := reservarPuerto(deseado)
+
+	if os.Getenv("SAFIPUV_REINICIO") != "" {
+		limite := time.Now().Add(30 * time.Second)
+		for err != nil && instanciaViva(err) && time.Now().Before(limite) {
+			time.Sleep(300 * time.Millisecond)
+			port, lock, err = reservarPuerto(deseado)
+		}
+	}
+
 	if err != nil {
 		if instanciaViva(err) {
 			existing := puertoDeInstanciaExistente(err)

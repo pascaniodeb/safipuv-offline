@@ -43,3 +43,12 @@ func openBrowser(url string) error {
 func showMessageBox(title, message string) {
 	fmt.Fprintf(os.Stderr, "AVISO de SAFIPUV: %s: %s\n", title, message)
 }
+
+// relaunch arranca el ejecutable en una sesión aparte, para que sobreviva a este proceso.
+func relaunch(exe string, extraEnv []string) error {
+	cmd := exec.Command(exe)
+	cmd.Env = append(os.Environ(), extraEnv...)
+	cmd.SysProcAttr = &syscall.SysProcAttr{Setsid: true}
+
+	return cmd.Start()
+}

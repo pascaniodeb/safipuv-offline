@@ -74,3 +74,15 @@ func showMessageBox(title, message string) {
 		0,
 	)
 }
+
+// relaunch arranca el ejecutable separado de este proceso y sin ventana de consola.
+func relaunch(exe string, extraEnv []string) error {
+	cmd := exec.Command(exe)
+	cmd.Env = append(os.Environ(), extraEnv...)
+	cmd.SysProcAttr = &syscall.SysProcAttr{
+		HideWindow:    true,
+		CreationFlags: 0x00000008 | 0x00000200, // DETACHED_PROCESS | CREATE_NEW_PROCESS_GROUP
+	}
+
+	return cmd.Start()
+}
