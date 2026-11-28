@@ -66,7 +66,7 @@ echo "SOURCE_DATE_EPOCH: $SOURCE_DATE_EPOCH"
 # Versión en formato X.Y.Z.W para el recurso de Windows (RT_VERSION)
 WIN_VERSION="0.0.$NUM.0"
 echo "Versión para recurso de Windows: $WIN_VERSION"
-rm -f dist/*.zip dist/SHA256SUMS.txt
+rm -f dist/*.zip dist/SHA256SUMS.txt dist/SHA256SUMS.txt.sig
 echo ""
 
 echo "=== 5. Generar recursos de Windows (go-winres) ==="
