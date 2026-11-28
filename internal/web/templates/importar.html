@@ -1,0 +1,92 @@
+{{define "content"}}
+<div class="titulo-pagina">
+  <h1>Importar un mes</h1>
+  <a class="boton" href="/">Inicio</a>
+</div>
+<p class="sub">Suba la plantilla de importación de reportes de v4 (<code>.xlsx</code>) ya llena del mes.</p>
+
+<form method="post" action="/importar" enctype="multipart/form-data" class="panel formulario" id="form-importar">
+  <input type="hidden" name="csrf" value="{{.Base.CSRF}}">
+  <div class="rejilla-form">
+
+  <div class="campo campo-ancho">
+    <label for="archivo">Plantilla .xlsx</label>
+    <input type="file" id="archivo" name="archivo" accept=".xlsx" required aria-invalid="{{if fieldError .Base "archivo"}}true{{else}}false{{end}}" aria-describedby="{{if fieldError .Base "archivo"}}error-archivo{{end}}">
+    <p class="ayuda" id="nombre-archivo">Ningún archivo elegido.</p>
+    {{with fieldError .Base "archivo"}}<p class="error-campo" id="error-archivo" role="alert">{{.}}</p>{{end}}
+  </div>
+
+  <div class="campo">
+    <label for="mes">Mes (AAAA-MM)</label>
+    <input type="text" id="mes" name="mes" inputmode="numeric" autocomplete="off" aria-invalid="{{if fieldError .Base "mes"}}true{{else}}false{{end}}" aria-describedby="{{if fieldError .Base "mes"}}error-mes{{end}}">
+    <p class="ayuda">Vacío si la plantilla ya trae el mes.</p>
+    {{with fieldError .Base "mes"}}<p class="error-campo" id="error-mes" role="alert">{{.}}</p>{{end}}
+  </div>
+
+  <div class="campo">
+    <label for="usd">Tasa del dólar (Bs por USD)</label>
+    <input type="text" id="usd" name="usd" inputmode="decimal" autocomplete="off" aria-invalid="{{if fieldError .Base "usd"}}true{{else}}false{{end}}" aria-describedby="{{if fieldError .Base "usd"}}error-usd{{end}}">
+    <p class="ayuda">Vacía si la plantilla ya la trae.</p>
+    {{with fieldError .Base "usd"}}<p class="error-campo" id="error-usd" role="alert">{{.}}</p>{{end}}
+  </div>
+
+  <div class="campo">
+    <label for="cop">Tasa del peso (COP por Bs)</label>
+    <input type="text" id="cop" name="cop" inputmode="decimal" autocomplete="off" aria-invalid="{{if fieldError .Base "cop"}}true{{else}}false{{end}}" aria-describedby="{{if fieldError .Base "cop"}}error-cop{{end}}">
+    <p class="ayuda">Vacía si la plantilla ya la trae.</p>
+    {{with fieldError .Base "cop"}}<p class="error-campo" id="error-cop" role="alert">{{.}}</p>{{end}}
+  </div>
+
+  <div class="campo">
+    <label for="convencion">Convención del mes</label>
+    <select id="convencion" name="convencion" aria-invalid="{{if fieldError .Base "convencion"}}true{{else}}false{{end}}" aria-describedby="{{if fieldError .Base "convencion"}}error-convencion{{end}}">
+      <option value="district">Distrito</option>
+      <option value="region">Región</option>
+      <option value="nation" selected>Nación</option>
+    </select>
+    {{with fieldError .Base "convencion"}}<p class="error-campo" id="error-convencion" role="alert">{{.}}</p>{{end}}
+  </div>
+
+  <fieldset class="campo campo-ancho">
+    <legend>Nivel de las ofrendas temporales, si las usa</legend>
+    <div class="rejilla-form">
+    <div class="campo">
+      <label for="nivel1">Ofrenda 1</label>
+      <select id="nivel1" name="nivel1" aria-invalid="{{if fieldError .Base "nivel1"}}true{{else}}false{{end}}" aria-describedby="{{if fieldError .Base "nivel1"}}error-nivel1{{end}}">
+        <option value="">Sin asignar</option>
+        <option value="sector">Sector</option>
+        <option value="district">Distrito</option>
+        <option value="region">Región</option>
+        <option value="nation">Nación</option>
+      </select>
+      {{with fieldError .Base "nivel1"}}<p class="error-campo" id="error-nivel1" role="alert">{{.}}</p>{{end}}
+    </div>
+    <div class="campo">
+      <label for="nivel2">Ofrenda 2</label>
+      <select id="nivel2" name="nivel2" aria-invalid="{{if fieldError .Base "nivel2"}}true{{else}}false{{end}}" aria-describedby="{{if fieldError .Base "nivel2"}}error-nivel2{{end}}">
+        <option value="">Sin asignar</option>
+        <option value="sector">Sector</option>
+        <option value="district">Distrito</option>
+        <option value="region">Región</option>
+        <option value="nation">Nación</option>
+      </select>
+      {{with fieldError .Base "nivel2"}}<p class="error-campo" id="error-nivel2" role="alert">{{.}}</p>{{end}}
+    </div>
+    <div class="campo">
+      <label for="nivel3">Ofrenda 3</label>
+      <select id="nivel3" name="nivel3" aria-invalid="{{if fieldError .Base "nivel3"}}true{{else}}false{{end}}" aria-describedby="{{if fieldError .Base "nivel3"}}error-nivel3{{end}}">
+        <option value="">Sin asignar</option>
+        <option value="sector">Sector</option>
+        <option value="district">Distrito</option>
+        <option value="region">Región</option>
+        <option value="nation">Nación</option>
+      </select>
+      {{with fieldError .Base "nivel3"}}<p class="error-campo" id="error-nivel3" role="alert">{{.}}</p>{{end}}
+    </div>
+    </div>
+  </fieldset>
+  </div>
+
+  <button class="boton boton-principal" type="submit" id="boton-importar">Importar</button>
+</form>
+{{end}}

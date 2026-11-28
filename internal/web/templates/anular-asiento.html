@@ -1,0 +1,26 @@
+{{define "content"}}
+<div class="titulo-pagina">
+  <h1>Confirmar anulación</h1>
+  <a class="boton" href="/meses/{{.Mes}}/asientos">Volver a asientos</a>
+</div>
+{{template "month-tabs" .}}
+
+<section class="panel formulario-angosto">
+  <h2>Asiento número {{.Posting.ID}}</h2>
+  <dl class="detalle">
+    <div><dt>Cuenta</dt><dd>{{.Posting.Code}} · {{accountName .Posting.Code}}</dd></div>
+    <div><dt>Fecha</dt><dd>{{if .Posting.Date}}{{dateLabel .Posting.Date}}{{else}}Sin fecha{{end}}</dd></div>
+    <div><dt>Concepto</dt><dd>{{if .Posting.Concept}}{{.Posting.Concept}}{{else}}Sin concepto{{end}}</dd></div>
+    <div><dt>Referencia</dt><dd>{{if .Posting.Reference}}{{.Posting.Reference}}{{else}}Sin referencia{{end}}</dd></div>
+    <div><dt>Bolívares</dt><dd>{{monto "VES" .Posting.Amount.VES}}</dd></div>
+    <div><dt>Dólares</dt><dd>{{monto "USD" .Posting.Amount.USD}}</dd></div>
+    <div><dt>Pesos</dt><dd>{{monto "COP" .Posting.Amount.COP}}</dd></div>
+  </dl>
+  <p class="aviso aviso-aviso">Esta acción quita el asiento de la contabilidad de {{.Label}}.</p>
+  <form method="post" action="/meses/{{.Mes}}/asientos/{{.Posting.ID}}/anular" class="acciones-confirmacion">
+    <input type="hidden" name="csrf" value="{{.Base.CSRF}}">
+    <button class="boton boton-peligro" type="submit">Sí, anular asiento</button>
+    <a class="boton" href="/meses/{{.Mes}}/asientos">Cancelar</a>
+  </form>
+</section>
+{{end}}

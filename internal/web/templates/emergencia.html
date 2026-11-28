@@ -1,0 +1,80 @@
+{{define "content"}}
+<div class="titulo-pagina">
+  <h1>Deducción especial</h1>
+  <a class="boton" href="/">Inicio</a>
+</div>
+
+<section class="panel">
+  <h2>Declarar una deducción especial</h2>
+  <p class="sub">Indique el nombre, el período, el porcentaje de los diezmos, los niveles alcanzados y el motivo.</p>
+  <form method="post" action="/deduccion-especial" class="formulario">
+    <input type="hidden" name="csrf" value="{{.Base.CSRF}}">
+    <div class="rejilla-form">
+      <div class="campo campo-ancho">
+        <label for="emergencia-nombre">Nombre (opcional)</label>
+        <input id="emergencia-nombre" name="nombre" maxlength="60" autocomplete="off" aria-describedby="ayuda-nombre">
+        <p class="ayuda" id="ayuda-nombre">Como la llamó la Tesorería Nacional. Por ejemplo, Emergencia económica.</p>
+      </div>
+      <div class="campo">
+        <label for="emergencia-desde">Desde</label>
+        <input id="emergencia-desde" type="month" name="desde" required aria-invalid="{{if fieldError .Base "desde"}}true{{else}}false{{end}}" aria-describedby="{{if fieldError .Base "desde"}}error-desde{{end}}">
+        {{with fieldError .Base "desde"}}<p class="error-campo" id="error-desde" role="alert">{{.}}</p>{{end}}
+      </div>
+      <div class="campo">
+        <label for="emergencia-hasta">Hasta</label>
+        <input id="emergencia-hasta" type="month" name="hasta" required aria-invalid="{{if fieldError .Base "hasta"}}true{{else}}false{{end}}" aria-describedby="{{if fieldError .Base "hasta"}}error-hasta{{end}}">
+        {{with fieldError .Base "hasta"}}<p class="error-campo" id="error-hasta" role="alert">{{.}}</p>{{end}}
+      </div>
+      <div class="campo">
+        <label for="emergencia-porcentaje">Porcentaje</label>
+        <input id="emergencia-porcentaje" name="porcentaje" inputmode="decimal" autocomplete="off" placeholder="50" required aria-invalid="{{if fieldError .Base "porcentaje"}}true{{else}}false{{end}}" aria-describedby="{{if fieldError .Base "porcentaje"}}error-porcentaje{{end}}">
+        <p class="ayuda">Debe ser mayor que 0 y no pasar de 100.</p>
+        {{with fieldError .Base "porcentaje"}}<p class="error-campo" id="error-porcentaje" role="alert">{{.}}</p>{{end}}
+      </div>
+      <fieldset class="campo" aria-invalid="{{if fieldError .Base "niveles"}}true{{else}}false{{end}}" aria-describedby="{{if fieldError .Base "niveles"}}error-niveles{{end}}">
+        <legend>Niveles alcanzados</legend>
+        <div class="opciones-checkbox">
+          <label><input type="checkbox" name="nivel_sector" value="sector"> Sector</label>
+          <label><input type="checkbox" name="nivel_distrito" value="district"> Distrito</label>
+          <label><input type="checkbox" name="nivel_region" value="region"> Región</label>
+        </div>
+        {{with fieldError .Base "niveles"}}<p class="error-campo" id="error-niveles" role="alert">{{.}}</p>{{end}}
+      </fieldset>
+      <div class="campo campo-ancho">
+        <label for="emergencia-motivo">Motivo</label>
+        <textarea id="emergencia-motivo" name="motivo" minlength="10" maxlength="255" required aria-invalid="{{if fieldError .Base "motivo"}}true{{else}}false{{end}}" aria-describedby="{{if fieldError .Base "motivo"}}error-motivo{{end}}"></textarea>
+        <p class="ayuda">Escriba entre 10 y 255 caracteres.</p>
+        {{with fieldError .Base "motivo"}}<p class="error-campo" id="error-motivo" role="alert">{{.}}</p>{{end}}
+      </div>
+    </div>
+    <button class="boton boton-principal" type="submit">Declarar deducción especial</button>
+  </form>
+</section>
+
+<section class="panel">
+  <h2>Historial</h2>
+  {{if .Records}}
+  <div class="tabla-wrap">
+    <table class="tabla">
+      <thead><tr><th scope="col">N.º</th><th scope="col">Nombre</th><th scope="col">Período</th><th scope="col">Porcentaje</th><th scope="col">Niveles</th><th scope="col">Motivo</th><th scope="col">Estado</th><th scope="col">Acción</th></tr></thead>
+      <tbody>
+        {{range .Records}}
+        <tr>
+          <th scope="row" data-label="N.º">{{.ID}}</th>
+          <td data-label="Nombre">{{deductionName .Emergency.Name}}</td>
+          <td data-label="Período">{{monthRange .Emergency.From .Emergency.To}}</td>
+          <td data-label="Porcentaje">{{pct .Emergency.Percent}} %</td>
+          <td data-label="Niveles">{{range .Emergency.Levels}}<span class="insignia">{{levelLabel .}}</span> {{end}}</td>
+          <td data-label="Motivo">{{.Reason}}</td>
+          <td data-label="Estado">{{if .Revoked}}<strong>Revocada</strong>{{if .RevokedReason}}<br>{{.RevokedReason}}{{end}}{{else}}<strong>Vigente</strong>{{end}}</td>
+          <td data-label="Acción">{{if .Revoked}}—{{else}}<a class="boton boton-peligro" href="/deduccion-especial/{{.ID}}/revocar">Revocar</a>{{end}}</td>
+        </tr>
+        {{end}}
+      </tbody>
+    </table>
+  </div>
+  {{else}}
+  <p>No hay deducciones especiales declaradas.</p>
+  {{end}}
+</section>
+{{end}}

@@ -1,0 +1,51 @@
+{{define "content"}}
+<div class="titulo-pagina">
+  <h1>Cadena de saldos</h1>
+  <a class="boton" href="/">Inicio</a>
+</div>
+<p class="sub">Compara el cierre calculado, el saldo guardado y la apertura del mes siguiente.</p>
+
+{{if .Breaks}}
+<section class="panel panel-error" aria-labelledby="rupturas-titulo">
+  <h2 id="rupturas-titulo">Rupturas encontradas</h2>
+  <p>Revise estas diferencias antes de continuar la cadena.</p>
+  <div class="rupturas">
+    {{range .Breaks}}
+    <article class="ruptura" aria-label="Ruptura de {{.Month}} en {{.Currency}}">
+      <h3>{{.Month}} · {{.Currency}}</h3>
+      <p>{{.What}}.</p>
+      <dl class="datos-ruptura">
+        <div><dt>Esperado</dt><dd>{{ve .Expected}}</dd></div>
+        <div><dt>Encontrado</dt><dd>{{ve .Found}}</dd></div>
+        <div><dt>Diferencia</dt><dd><strong>{{ve .Difference}}</strong></dd></div>
+      </dl>
+    </article>
+    {{end}}
+  </div>
+</section>
+{{else}}
+<div class="aviso aviso-ok" role="status">La cadena no tiene rupturas.</div>
+{{end}}
+
+<section class="panel">
+  <h2>Meses encadenados</h2>
+  {{if .Months}}
+  <div class="tabla-wrap">
+    <table class="tabla">
+      <thead>
+        <tr><th scope="col">Mes</th><th scope="col">Saldo</th><th scope="col" class="num">Bolívares</th><th scope="col" class="num">Dólares</th><th scope="col" class="num">Pesos</th></tr>
+      </thead>
+      <tbody>
+        {{range .Months}}
+        <tr><th scope="row" rowspan="3">{{monthLabel .Month}}</th><td data-label="Saldo · {{monthLabel .Month}}">Apertura</td><td class="num" data-label="Bolívares">{{monto "VES" .Opening.VES}}</td><td class="num" data-label="Dólares">{{monto "USD" .Opening.USD}}</td><td class="num" data-label="Pesos">{{monto "COP" .Opening.COP}}</td></tr>
+        <tr><td data-label="Saldo · {{monthLabel .Month}}">Cierre calculado</td><td class="num" data-label="Bolívares">{{monto "VES" .Closing.VES}}</td><td class="num" data-label="Dólares">{{monto "USD" .Closing.USD}}</td><td class="num" data-label="Pesos">{{monto "COP" .Closing.COP}}</td></tr>
+        <tr><td data-label="Saldo · {{monthLabel .Month}}">Saldo guardado</td><td class="num" data-label="Bolívares">{{monto "VES" .Declared.VES}}</td><td class="num" data-label="Dólares">{{monto "USD" .Declared.USD}}</td><td class="num" data-label="Pesos">{{monto "COP" .Declared.COP}}</td></tr>
+        {{end}}
+      </tbody>
+    </table>
+  </div>
+  {{else}}
+  <p>No hay filas de contabilidad del libro para encadenar.</p>
+  {{end}}
+</section>
+{{end}}

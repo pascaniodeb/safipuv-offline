@@ -1,0 +1,63 @@
+{{define "content"}}
+<div class="titulo-pagina">
+  <h1>Matriz por pastor de {{.Year}}</h1>
+  <div class="acciones-confirmacion">
+    <a class="boton" href="/meses/{{.Mes}}/matriz/excel?ofrenda={{.Offering}}&amp;moneda={{.Currency}}">Descargar Excel</a>
+    <a class="boton" href="/meses/{{.Mes}}">{{.Label}}</a>
+  </div>
+</div>
+{{template "month-tabs" .}}
+
+<section class="panel">
+  <h2>Elegir ofrenda y moneda</h2>
+  <form method="get" action="/meses/{{.Mes}}/matriz" class="fila-form">
+    <label for="ofrenda">Ofrenda</label>
+    <select id="ofrenda" name="ofrenda">
+      {{range .Offrendas}}<option value="{{.Key}}"{{if .Selected}} selected{{end}}>{{.Label}}</option>{{end}}
+    </select>
+    <label for="moneda">Moneda</label>
+    <select id="moneda" name="moneda">
+      {{if eq .Currency "ves"}}<option value="ves" selected>Bolívares (VES)</option>{{else}}<option value="ves">Bolívares (VES)</option>{{end}}
+      {{if eq .Currency "usd"}}<option value="usd" selected>Dólares (USD)</option>{{else}}<option value="usd">Dólares (USD)</option>{{end}}
+      {{if eq .Currency "cop"}}<option value="cop" selected>Pesos (COP)</option>{{else}}<option value="cop">Pesos (COP)</option>{{end}}
+    </select>
+    <button class="boton" type="submit">Ver matriz</button>
+  </form>
+  <p class="ayuda">Montos tal como se entregaron, sin convertir entre monedas.</p>
+</section>
+
+{{if .Notice}}<div class="aviso aviso-aviso" role="alert">{{.Notice}}</div>{{end}}
+
+{{if .Empty}}
+<div class="vacio"><p>{{.Empty}}</p></div>
+{{else}}
+<section class="panel">
+  <h2>{{.CurrencyTag}} en {{.Year}}</h2>
+  <div class="tabla-wrap">
+    <table class="tabla">
+      <thead>
+        <tr><th scope="col">Iglesia</th><th scope="col">Pastor</th>{{range .Months}}<th scope="col" class="num">{{.}}</th>{{end}}<th scope="col" class="num">Total</th></tr>
+      </thead>
+      <tbody>
+        {{range .Rows}}
+        <tr>
+          <th scope="row" data-label="Iglesia">{{.Church}}</th>
+          <td data-label="Pastor">{{.Pastor}}</td>
+          {{range $i, $cell := .Cells}}<td class="num" data-label="{{index $.Months $i}}">{{$cell.Text}}</td>{{end}}
+          <td class="num" data-label="Total">{{.Total.Text}}</td>
+        </tr>
+        {{end}}
+      </tbody>
+      <tfoot>
+        <tr>
+          <th scope="row" data-label="Iglesia">Totales</th>
+          <td data-label="Pastor">—</td>
+          {{range $i, $cell := .Totals}}<td class="num" data-label="{{index $.Months $i}}">{{$cell.Text}}</td>{{end}}
+          <td class="num" data-label="Total del año">{{.Total.Text}}</td>
+        </tr>
+      </tfoot>
+    </table>
+  </div>
+</section>
+{{end}}
+{{end}}

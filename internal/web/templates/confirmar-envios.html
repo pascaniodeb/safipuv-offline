@@ -1,0 +1,29 @@
+{{define "content"}}
+<div class="titulo-pagina">
+  <h1>Confirmar envíos de {{.Label}}</h1>
+  <a class="boton" href="/meses/{{.Mes}}/envios?moneda={{.Currency}}">Volver a la vista previa</a>
+</div>
+{{template "month-tabs" .}}
+
+{{if .Error}}
+<div class="aviso aviso-error" role="alert">{{.Error}}</div>
+{{else if .FromBook}}
+<section class="panel panel-aviso"><h2>Mes de historial</h2><p>{{.Notice}}</p></section>
+{{else}}
+<section class="panel panel-aviso">
+  <h2>Revise antes de registrar</h2>
+  <p>Esta acción registrará {{len .Suggestions}} asientos en {{.CurrencyTag}}. Si los envíos ya fueron asentados, el almacén rechazará el reenvío para no duplicarlos.</p>
+</section>
+<section class="panel">
+  <h2>Envíos que se registrarán</h2>
+  {{template "suggestions-table" .}}
+</section>
+<form method="post" action="/meses/{{.Mes}}/envios" class="acciones-confirmacion">
+  <input type="hidden" name="csrf" value="{{.Base.CSRF}}">
+  <input type="hidden" name="moneda" value="{{.Currency}}">
+  <input type="hidden" name="confirmar" value="si">
+  <button class="boton boton-principal" type="submit">Sí, asentar estos envíos</button>
+  <a class="boton" href="/meses/{{.Mes}}/envios?moneda={{.Currency}}">No, volver</a>
+</form>
+{{end}}
+{{end}}

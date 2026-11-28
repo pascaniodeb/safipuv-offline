@@ -1,0 +1,136 @@
+======================================================================
+                     SAFIPUV — LEEME para el tesorero
+======================================================================
+
+1. Título y propósito del programa
+--------------------------------------------------------------
+SAFIPUV es un programa para llevar el control de los reportes de su
+gremio o asociación. Sirve para importar reportes, verlos y hacer
+copias de seguridad, todo desde su computadora.
+
+No necesita instalador: es un solo archivo llamado safipuv.exe.
+Funciona en Windows 11 (64 bits) y no pide permisos de administrador.
+
+----------------------------------------------------------------------
+
+Paso 1: Dónde guardar el programa
+--------------------------------------------------------------
+Guarde safipuv.exe en cualquier carpeta que le quede cómoda, por
+ejemplo en el escritorio o en Documentos. No lo guarde junto a datos
+importantes: el programa solo lee y escribe en su propia carpeta de
+datos.
+
+Los datos (la base de datos, el registro y las copias de seguridad)
+quedan aquí, y la carpeta se crea sola la primera vez que abre el
+programa:
+
+    %LOCALAPPDATA%\SAFIPUV\
+
+Usted no tiene que crear nada.
+
+----------------------------------------------------------------------
+
+Paso 2: Cómo abrirlo
+--------------------------------------------------------------
+Haga doble clic en safipuv.exe. En unos segundos se abrirá su
+navegador (Edge) ya autenticado, listo para usar. No tiene que escribir
+usuario ni contraseña.
+
+Si el programa ya está abierto y hace doble clic otra vez, el navegador
+se abre contra el programa que ya corre y la segunda ventana se cierra
+sola. Nunca se ejecutan dos copias al mismo tiempo.
+
+----------------------------------------------------------------------
+
+Paso 3: Qué hace el código de acceso
+--------------------------------------------------------------
+La primera vez que abra el programa, se genera un código de acceso de
+8 dígitos que viaja una sola vez en la dirección del navegador. El
+programa lo canjea por una cookie de sesión y luego limpia la
+dirección, para que el código no quede en el historial ni en la barra
+de direcciones.
+
+Usted no copia ni escribe nada: todo ocurre automáticamente.
+
+----------------------------------------------------------------------
+
+SmartScreen: si aparece "Windows protegió su PC"
+--------------------------------------------------------------
+Como el archivo .exe no tiene firma digital todavía, Windows puede
+mostrar la advertencia "Windows protegió su PC". Esto es normal y no
+significa que el programa sea peligroso.
+
+Para abrirlo de todas formas:
+  1. Haga clic en "Más información".
+  2. Haga clic en "Ejecutar de todas formas".
+
+Si quiere comprobar que el archivo es el original, compare su huella
+digital (SHA256) con la que viene en el archivo SHA256SUMS.txt que se
+entrega junto con el programa.
+
+----------------------------------------------------------------------
+
+Paso 4: Dónde quedan los datos y las copias
+--------------------------------------------------------------
+Todo queda en:
+
+    %LOCALAPPDATA%\SAFIPUV\
+
+Allí encontrará:
+  - datos.sqlite    (su base de datos con los reportes)
+  - registro.log    (el registro de lo que hace el programa)
+  - copias\         (carpeta con las copias de seguridad)
+
+El programa hace copias automáticas antes de cada importación y al
+salir. Guarda las últimas 10, con nombres como
+datos-AAAAMMDD-HHMMSS.sqlite.
+
+Para hacer una copia a mano, copie la carpeta completa SAFIPUV (o al
+menos el archivo datos.sqlite) a un USB o a otra carpeta de respaldo.
+
+Para llevar los datos a otra computadora, instale safipuv.exe allí y
+copie la carpeta SAFIPUV (con datos.sqlite) a la misma ubicación:
+
+    %LOCALAPPDATA%\SAFIPUV\
+
+----------------------------------------------------------------------
+
+Paso 5: Cómo cerrar el programa
+--------------------------------------------------------------
+No cierre la ventana con la X directamente. Use el botón "Salir de
+SAFIPUV" que aparece en la pantalla del programa. Ese botón apaga el
+programa con orden, cierra la base de datos, hace una copia de
+seguridad y le avisa en pantalla cuando ya es seguro cerrar la
+ventana del navegador.
+
+----------------------------------------------------------------------
+
+Paso 6: Qué hacer si el programa no abre
+--------------------------------------------------------------
+Revise el archivo registro.log que se encuentra en:
+
+    %LOCALAPPDATA%\SAFIPUV\registro.log
+
+Si no puede resolverlo, envíe ese archivo de registro al contacto de
+soporte (véase más abajo). Ese archivo permite ver qué sucedió.
+
+----------------------------------------------------------------------
+
+Paso 7: Cómo saber la versión
+--------------------------------------------------------------
+La versión se muestra en el pie de la pantalla del programa. También
+puede verla abriendo una terminal y escribiendo:
+
+    safipuv.exe version
+
+----------------------------------------------------------------------
+
+Paso 8: Soporte y contacto
+--------------------------------------------------------------
+Si tiene alguna duda o necesita ayuda, comuníquese con el equipo de
+soporte de SAFIPUV. Incluya siempre el archivo registro.log para que
+puedan ayudarle más rápido.
+
+======================================================================
+                         Fin del LEEME
+======================================================================

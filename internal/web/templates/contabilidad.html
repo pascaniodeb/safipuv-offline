@@ -1,0 +1,92 @@
+{{define "content"}}
+<div class="titulo-pagina">
+  <h1>Contabilidad de {{.Label}}</h1>
+  <div class="acciones-confirmacion">
+    <a class="boton" href="/meses/{{.Mes}}/contabilidad/excel">Descargar Excel</a>
+    <a class="boton" href="/">Inicio</a>
+  </div>
+</div>
+{{template "month-tabs" .}}
+
+{{if .View.FromBook}}
+<section class="panel panel-aviso">
+  <h2>Mes de historial</h2>
+  <p>{{.View.Notice}}</p>
+</section>
+{{else}}
+<section class="panel">
+  <h2>Saldo de apertura</h2>
+  <form method="post" action="/meses/{{.Mes}}/contabilidad/apertura" class="formulario">
+    <input type="hidden" name="csrf" value="{{.Base.CSRF}}">
+    <div class="rejilla-montos">
+      <div class="campo">
+        <label for="apertura-ves">Bolívares</label>
+        <input id="apertura-ves" name="ves" inputmode="decimal" autocomplete="off" placeholder="1.234,56" aria-invalid="{{if fieldError .Base "ves"}}true{{else}}false{{end}}" aria-describedby="{{if fieldError .Base "ves"}}error-ves{{end}}">
+        {{with fieldError .Base "ves"}}<p class="error-campo" id="error-ves" role="alert">{{.}}</p>{{end}}
+      </div>
+      <div class="campo">
+        <label for="apertura-usd">Dólares</label>
+        <input id="apertura-usd" name="usd" inputmode="decimal" autocomplete="off" placeholder="1234,56" aria-invalid="{{if fieldError .Base "usd"}}true{{else}}false{{end}}" aria-describedby="{{if fieldError .Base "usd"}}error-usd{{end}}">
+        {{with fieldError .Base "usd"}}<p class="error-campo" id="error-usd" role="alert">{{.}}</p>{{end}}
+      </div>
+      <div class="campo">
+        <label for="apertura-cop">Pesos</label>
+        <input id="apertura-cop" name="cop" inputmode="decimal" autocomplete="off" placeholder="1234,56" aria-invalid="{{if fieldError .Base "cop"}}true{{else}}false{{end}}" aria-describedby="{{if fieldError .Base "cop"}}error-cop{{end}}">
+        {{with fieldError .Base "cop"}}<p class="error-campo" id="error-cop" role="alert">{{.}}</p>{{end}}
+      </div>
+    </div>
+    <p class="ayuda">Use coma para los centavos. Puede usar punto para separar miles.</p>
+    <button class="boton boton-principal" type="submit">Guardar apertura</button>
+  </form>
+</section>
+
+{{if .View.Statement}}
+<section class="panel">
+  <h2>Movimientos por cuenta</h2>
+  <div class="tabla-wrap">
+    <table class="tabla">
+      <thead>
+        <tr><th scope="col">Cuenta</th><th scope="col">Referencia</th><th scope="col" class="num">Bolívares</th><th scope="col" class="num">Dólares</th><th scope="col" class="num">Pesos</th></tr>
+      </thead>
+      <tbody>
+        {{range .View.Statement.Statement.Lines}}
+        <tr>
+          <th scope="row" data-label="Cuenta">{{.Code}} · {{accountName .Code}}</th>
+          <td data-label="Referencia">{{if .Reference}}{{.Reference}}{{else}}—{{end}}</td>
+          <td class="num" data-label="Bolívares">{{monto "VES" .VES}}</td>
+          <td class="num" data-label="Dólares">{{monto "USD" .USD}}</td>
+          <td class="num" data-label="Pesos">{{monto "COP" .COP}}</td>
+        </tr>
+        {{else}}
+        <tr><td colspan="5">No hay movimientos en este mes.</td></tr>
+        {{end}}
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section class="panel">
+  <h2>Resumen</h2>
+  <div class="tabla-wrap">
+    <table class="tabla">
+      <thead>
+        <tr><th scope="col">Concepto</th><th scope="col" class="num">Bolívares</th><th scope="col" class="num">Dólares</th><th scope="col" class="num">Pesos</th></tr>
+      </thead>
+      <tbody>
+        <tr><th scope="row" data-label="Concepto">Apertura</th><td class="num" data-label="Bolívares">{{monto "VES" .View.Opening.VES}}</td><td class="num" data-label="Dólares">{{monto "USD" .View.Opening.USD}}</td><td class="num" data-label="Pesos">{{monto "COP" .View.Opening.COP}}</td></tr>
+        <tr><th scope="row" data-label="Concepto">Ingresos</th><td class="num" data-label="Bolívares">{{monto "VES" .View.Income.VES}}</td><td class="num" data-label="Dólares">{{monto "USD" .View.Income.USD}}</td><td class="num" data-label="Pesos">{{monto "COP" .View.Income.COP}}</td></tr>
+        <tr><th scope="row" data-label="Concepto">Egresos</th><td class="num" data-label="Bolívares">{{monto "VES" .View.Expense.VES}}</td><td class="num" data-label="Dólares">{{monto "USD" .View.Expense.USD}}</td><td class="num" data-label="Pesos">{{monto "COP" .View.Expense.COP}}</td></tr>
+      </tbody>
+      <tfoot>
+        <tr><th scope="row" data-label="Concepto">Cierre</th><td class="num" data-label="Bolívares">{{monto "VES" .View.Closing.VES}}</td><td class="num" data-label="Dólares">{{monto "USD" .View.Closing.USD}}</td><td class="num" data-label="Pesos">{{monto "COP" .View.Closing.COP}}</td></tr>
+      </tfoot>
+    </table>
+  </div>
+</section>
+{{else}}
+<section class="panel panel-aviso">
+  <p>Fije el saldo de apertura para ver los movimientos y el cierre del mes.</p>
+</section>
+{{end}}
+{{end}}
+{{end}}

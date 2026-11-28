@@ -1,0 +1,48 @@
+{{define "content"}}
+<div class="titulo-pagina">
+  <h1>Copias de seguridad</h1>
+  <a class="boton" href="/">Inicio</a>
+</div>
+<p class="sub">Cada copia es una base de SAFIPUV completa y consistente, creada con VACUUM INTO (sin copiar el archivo en caliente). Se conservan como máximo las 10 copias más recientes.</p>
+
+{{if .Copias}}
+<table class="tabla">
+  <thead>
+    <tr>
+      <th scope="col">Copia</th>
+      <th scope="col">Fecha</th>
+      <th scope="col">Tamaño</th>
+    </tr>
+  </thead>
+  <tbody>
+    {{range .Copias}}
+    <tr>
+      <th scope="row" data-label="Copia">{{.Nombre}}</th>
+      <td data-label="Fecha">{{.Fecha}}</td>
+      <td data-label="Tamaño">{{.Tamano}}</td>
+    </tr>
+    {{end}}
+  </tbody>
+</table>
+
+<div class="campo">
+  <form method="post" action="/copias/restaurar" class="formulario">
+    <input type="hidden" name="csrf" value="{{$.Base.CSRF}}">
+    <label for="copia">Restaurar una copia</label>
+    <select id="copia" name="copia" required aria-describedby="ayuda-restaurar">
+      <option value="">-- Seleccione una copia --</option>
+      {{range .Copias}}
+      <option value="{{.Nombre}}">{{.Nombre}} · {{.Fecha}} · {{.Tamano}}</option>
+      {{end}}
+    </select>
+    <p class="ayuda" id="ayuda-restaurar">Restaurar reemplaza la base activa por la copia elegida. Antes, se guarda una copia del estado actual.</p>
+    <button class="boton boton-principal" type="submit">Restaurar la copia seleccionada</button>
+  </form>
+</div>
+{{else}}
+<div class="vacio">
+  <p>Aún no hay copias de seguridad.</p>
+  <p>Se crea una copia automáticamente antes de cada importación y al salir de SAFIPUV.</p>
+</div>
+{{end}}
+{{end}}

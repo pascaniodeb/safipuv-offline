@@ -1,0 +1,12 @@
+{{define "content"}}
+<h1>Código de acceso</h1>
+{{if .Error}}<div class="aviso aviso-error" role="alert">{{.Error}}</div>{{end}}
+<form method="post" action="/acceso" class="panel formulario formulario-angosto">
+  <div class="campo">
+    <label for="codigo">Código de acceso</label>
+    <input type="text" id="codigo" name="codigo" inputmode="numeric" autocomplete="off" required autofocus>
+    <p class="ayuda">El código aparece en la terminal al abrir el programa.</p>
+  </div>
+  <button class="boton boton-principal" type="submit">Entrar</button>
+</form>
+{{end}}

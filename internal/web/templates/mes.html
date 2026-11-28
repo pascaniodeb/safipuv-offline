@@ -1,0 +1,101 @@
+{{define "content"}}
+<div class="titulo-pagina">
+  <h1>Reporte de {{.Label}}</h1>
+  <a class="boton" href="/">Inicio</a>
+</div>
+{{template "month-tabs" .}}
+<p class="sub">{{.View.Pastors}} pastores · todo en bolívares; dólares y pesos con las tasas del mes</p>
+
+<section class="panel">
+  <h2>Ofrendas</h2>
+  <div class="tabla-wrap">
+    <table class="tabla">
+      <thead>
+        <tr><th scope="col">Ofrenda</th><th scope="col" class="num">Bolívares</th><th scope="col" class="num">Dólares</th><th scope="col" class="num">Pesos</th></tr>
+      </thead>
+      <tbody>
+        {{range .View.Offerings}}
+        <tr>
+          <th scope="row" data-label="Ofrenda">{{.Label}}</th>
+          <td class="num" data-label="Bolívares">{{monto "VES" .VES}}</td>
+          <td class="num" data-label="Dólares">{{monto "USD" .USD}}</td>
+          <td class="num" data-label="Pesos">{{monto "COP" .COP}}</td>
+        </tr>
+        {{end}}
+      </tbody>
+      <tfoot>
+        <tr>
+          <th scope="row" data-label="Ofrenda">Total</th>
+          <td class="num" data-label="Bolívares">{{monto "VES" .View.Total.VES}}</td>
+          <td class="num" data-label="Dólares">{{monto "USD" .View.Total.USD}}</td>
+          <td class="num" data-label="Pesos">{{monto "COP" .View.Total.COP}}</td>
+        </tr>
+      </tfoot>
+    </table>
+  </div>
+</section>
+
+<section class="panel">
+  <h2>Reparto</h2>
+  <div class="tabla-wrap">
+    <table class="tabla">
+      <thead>
+        <tr><th scope="col">Nivel</th><th scope="col" class="num">Bolívares</th></tr>
+      </thead>
+      <tbody>
+        {{range .View.Levels}}
+        <tr>
+          <th scope="row" data-label="Nivel">{{.Label}}</th>
+          <td class="num" data-label="Bolívares">{{monto "VES" .Amount}}</td>
+        </tr>
+        {{end}}
+      </tbody>
+    </table>
+  </div>
+</section>
+
+{{if .View.Emergency}}
+<section class="panel panel-emergencia">
+  <h2>Deducción especial{{if .View.Emergency.Name}} · {{.View.Emergency.Name}}{{end}}</h2>
+  <p class="sub">{{pct .View.Emergency.Percent}} % de los diezmos, de {{monthRange .View.Emergency.From .View.Emergency.To}}</p>
+  <div class="tabla-wrap">
+    <table class="tabla">
+      <thead>
+        <tr><th scope="col">Nivel</th><th scope="col" class="num">Corresponde</th><th scope="col" class="num">A la nación</th><th scope="col" class="num">Queda</th></tr>
+      </thead>
+      <tbody>
+        {{range .View.Emergency.Lines}}
+        <tr>
+          <th scope="row" data-label="Nivel">{{.Label}}</th>
+          <td class="num" data-label="Corresponde">{{monto "VES" .Owed}}</td>
+          <td class="num" data-label="A la nación">{{monto "VES" .Redirected}}</td>
+          <td class="num" data-label="Queda">{{monto "VES" .Delivered}}</td>
+        </tr>
+        {{end}}
+      </tbody>
+      <tfoot>
+        <tr>
+          <th scope="row" data-label="Nivel">Total que suma la nación</th>
+          <td class="num" colspan="3" data-label="A la nación">{{monto "VES" .View.Emergency.ToNation}}</td>
+        </tr>
+      </tfoot>
+    </table>
+  </div>
+</section>
+{{end}}
+
+<section class="panel">
+  <h2>Convención del mes</h2>
+  <form method="post" action="/meses/{{.Mes}}/convencion" class="fila-form">
+    <input type="hidden" name="csrf" value="{{.Base.CSRF}}">
+    <label for="convencion">La convención de {{.Label}} va a</label>
+    <select id="convencion" name="convencion" aria-invalid="{{if fieldError .Base "convencion"}}true{{else}}false{{end}}" aria-describedby="{{if fieldError .Base "convencion"}}error-convencion{{end}}">
+      <option value="district"{{if eq $.Convention "district"}} selected{{end}}>Distrito</option>
+      <option value="region"{{if eq $.Convention "region"}} selected{{end}}>Región</option>
+      <option value="nation"{{if eq $.Convention "nation"}} selected{{end}}>Nación</option>
+    </select>
+    {{with fieldError .Base "convencion"}}<p class="error-campo" id="error-convencion" role="alert">{{.}}</p>{{end}}
+    <button class="boton" type="submit">Guardar</button>
+  </form>
+</section>
+{{end}}

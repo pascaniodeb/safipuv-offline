@@ -1,0 +1,49 @@
+{{define "content"}}
+<div class="titulo-pagina">
+  <h1>Inicio</h1>
+</div>
+
+<nav class="tablero" aria-label="Accesos principales">
+  <a class="acceso acceso-principal" href="/importar">{{template "icono" "subir"}}<strong>Cargar reporte</strong><span>Importe la plantilla del mes</span></a>
+  {{if .Latest}}
+  <a class="acceso" href="/meses/{{.Latest}}">{{template "icono" "reporte"}}<strong>Reporte mensual</strong><span>{{.LatestLabel}}</span></a>
+  <a class="acceso" href="/meses/{{.Latest}}/contabilidad">{{template "icono" "libro"}}<strong>Contabilidad mensual</strong><span>{{.LatestLabel}}</span></a>
+  {{else}}
+  <div class="acceso acceso-inactivo">{{template "icono" "reporte"}}<strong>Reporte mensual</strong><span>Importe un mes primero</span></div>
+  <div class="acceso acceso-inactivo">{{template "icono" "libro"}}<strong>Contabilidad mensual</strong><span>Importe un mes primero</span></div>
+  {{end}}
+  <a class="acceso" href="/fondos">{{template "icono" "fondos"}}<strong>Fondos</strong><span>ABISOP, campamento y Única</span></a>
+  <a class="acceso" href="/unica">{{template "icono" "lista"}}<strong>Lista de la Única</strong><span>Entrega de cada pastor</span></a>
+  <a class="acceso" href="/deduccion-especial">{{template "icono" "porcentaje"}}<strong>Deducción especial</strong><span>Declarar o revocar</span></a>
+  <a class="acceso" href="/cadena">{{template "icono" "cadena"}}<strong>Cadena de saldos</strong><span>Verifique mes a mes</span></a>
+  <a class="acceso" href="/copias">{{template "icono" "copias"}}<strong>Copias de seguridad</strong><span>Guardar y restaurar</span></a>
+</nav>
+
+{{if .Last}}
+<p class="ultimo-mes">
+  <strong><a href="/meses/{{.Last.Month}}">{{.Last.Label}}</a></strong>
+  <span>Convención: {{.Last.Convention}}</span>
+  {{if .Last.Emergency}}<span class="insignia insignia-emergencia">Deducción especial vigente</span>{{end}}
+  {{if not .Last.HasRate}}<span class="insignia">Sin tasa</span>{{end}}
+  <span>{{.Last.Entries}} pastores</span>
+  {{range .Last.Totals}}<span class="monto">{{.Amount}} <span class="moneda">{{.Code}}</span></span>{{end}}
+</p>
+
+<h2 class="seccion-titulo">Historial de meses</h2>
+<div class="historial">
+  {{range .Years}}
+  <div class="historial-anio">
+    <h3>{{.Year}}</h3>
+    <ul class="meses-chips">
+      {{range .Months}}<li><a class="chip-mes{{if .Emergency}} chip-mes-especial{{end}}" href="/meses/{{.Month}}" aria-label="{{.Label}}{{if .FromBook}}, del historial{{end}}{{if .Emergency}}, con deducción especial{{end}}"><abbr title="{{.Label}}">{{monthShort .Month}}</abbr></a></li>{{end}}
+    </ul>
+  </div>
+  {{end}}
+</div>
+{{else}}
+<div class="vacio">
+  <p>Aún no hay meses. Importe el primero.</p>
+  <p><a class="boton boton-principal" href="/importar">Importar un mes</a></p>
+</div>
+{{end}}
+{{end}}

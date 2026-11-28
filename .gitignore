@@ -1,0 +1,14 @@
+# Datos reales del tesorero y salidas de compilación: nunca al repositorio.
+/dist/
+/golden/
+*.xlsm
+*.xlsx
+!internal/web/assets/*.xlsx
+*.sqlite
+*.db
+.env
+odd/
+
+# Dependencias locales de herramientas y recursos generados en la compilación
+node_modules/
+tools/rsrc_windows_amd64.syso

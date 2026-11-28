@@ -1,0 +1,560 @@
+[
+    {
+        "codigo": "capital",
+        "nombre": "CAPITAL",
+        "distritos": [
+            {
+                "codigo": "capital_centro",
+                "nombre": "CAPITAL CENTRO",
+                "sectores": [
+                    {
+                        "codigo": "capital_centro_1",
+                        "nombre": "CAPITAL CENTRO 1"
+                    },
+                    {
+                        "codigo": "capital_centro_2",
+                        "nombre": "CAPITAL CENTRO 2"
+                    },
+                    {
+                        "codigo": "capital_centro_3",
+                        "nombre": "CAPITAL CENTRO 3"
+                    }
+                ]
+            },
+            {
+                "codigo": "capital_norte",
+                "nombre": "CAPITAL NORTE",
+                "sectores": [
+                    {
+                        "codigo": "capital_norte_1",
+                        "nombre": "CAPITAL NORTE 1"
+                    },
+                    {
+                        "codigo": "capital_norte_2",
+                        "nombre": "CAPITAL NORTE 2"
+                    },
+                    {
+                        "codigo": "capital_norte_3",
+                        "nombre": "CAPITAL NORTE 3"
+                    },
+                    {
+                        "codigo": "capital_norte_4",
+                        "nombre": "CAPITAL NORTE 4"
+                    },
+                    {
+                        "codigo": "capital_norte_5",
+                        "nombre": "CAPITAL NORTE 5"
+                    },
+                    {
+                        "codigo": "capital_norte_6",
+                        "nombre": "CAPITAL NORTE 6"
+                    }
+                ]
+            },
+            {
+                "codigo": "capital_sur",
+                "nombre": "CAPITAL SUR",
+                "sectores": [
+                    {
+                        "codigo": "capital_sur_1",
+                        "nombre": "CAPITAL SUR 1"
+                    },
+                    {
+                        "codigo": "capital_sur_2",
+                        "nombre": "CAPITAL SUR 2"
+                    }
+                ]
+            }
+        ]
+    },
+    {
+        "codigo": "central",
+        "nombre": "CENTRAL",
+        "distritos": [
+            {
+                "codigo": "central",
+                "nombre": "CENTRAL",
+                "sectores": [
+                    {
+                        "codigo": "central_1",
+                        "nombre": "CENTRAL 1"
+                    },
+                    {
+                        "codigo": "central_2",
+                        "nombre": "CENTRAL 2"
+                    },
+                    {
+                        "codigo": "central_3",
+                        "nombre": "CENTRAL 3"
+                    }
+                ]
+            },
+            {
+                "codigo": "lara",
+                "nombre": "LARA",
+                "sectores": [
+                    {
+                        "codigo": "lara_1",
+                        "nombre": "LARA 1"
+                    },
+                    {
+                        "codigo": "lara_2",
+                        "nombre": "LARA 2"
+                    },
+                    {
+                        "codigo": "lara_3",
+                        "nombre": "LARA 3"
+                    },
+                    {
+                        "codigo": "lara_4",
+                        "nombre": "LARA 4"
+                    }
+                ]
+            },
+            {
+                "codigo": "yaracuy",
+                "nombre": "YARACUY",
+                "sectores": [
+                    {
+                        "codigo": "yaracuy_1",
+                        "nombre": "YARACUY 1"
+                    },
+                    {
+                        "codigo": "yaracuy_2",
+                        "nombre": "YARACUY 2"
+                    }
+                ]
+            }
+        ]
+    },
+    {
+        "codigo": "gran_caracas",
+        "nombre": "GRAN CARACAS",
+        "distritos": [
+            {
+                "codigo": "metropolitano",
+                "nombre": "METROPOLITANO",
+                "sectores": [
+                    {
+                        "codigo": "metropolitano_1",
+                        "nombre": "METROPOLITANO 1"
+                    },
+                    {
+                        "codigo": "metropolitano_2",
+                        "nombre": "METROPOLITANO 2"
+                    },
+                    {
+                        "codigo": "metropolitano_3",
+                        "nombre": "METROPOLITANO 3"
+                    },
+                    {
+                        "codigo": "metropolitano_4",
+                        "nombre": "METROPOLITANO 4"
+                    }
+                ]
+            },
+            {
+                "codigo": "miranda",
+                "nombre": "MIRANDA",
+                "sectores": [
+                    {
+                        "codigo": "miranda_1",
+                        "nombre": "MIRANDA 1"
+                    },
+                    {
+                        "codigo": "miranda_2",
+                        "nombre": "MIRANDA 2"
+                    },
+                    {
+                        "codigo": "miranda_3",
+                        "nombre": "MIRANDA 3"
+                    },
+                    {
+                        "codigo": "miranda_4",
+                        "nombre": "MIRANDA 4"
+                    }
+                ]
+            }
+        ]
+    },
+    {
+        "codigo": "llanos_de_barinas",
+        "nombre": "LLANOS DE BARINAS",
+        "distritos": [
+            {
+                "codigo": "barinas_central",
+                "nombre": "BARINAS CENTRAL",
+                "sectores": [
+                    {
+                        "codigo": "barinas_central_1",
+                        "nombre": "BARINAS CENTRAL 1"
+                    },
+                    {
+                        "codigo": "barinas_central_2",
+                        "nombre": "BARINAS CENTRAL 2"
+                    }
+                ]
+            },
+            {
+                "codigo": "barinas_norte",
+                "nombre": "BARINAS NORTE",
+                "sectores": [
+                    {
+                        "codigo": "barinas_norte_1",
+                        "nombre": "BARINAS NORTE 1"
+                    },
+                    {
+                        "codigo": "barinas_norte_2",
+                        "nombre": "BARINAS NORTE 2"
+                    },
+                    {
+                        "codigo": "barinas_norte_3",
+                        "nombre": "BARINAS NORTE 3"
+                    }
+                ]
+            },
+            {
+                "codigo": "barinas_sur",
+                "nombre": "BARINAS SUR",
+                "sectores": [
+                    {
+                        "codigo": "barinas_sur_1",
+                        "nombre": "BARINAS SUR 1"
+                    },
+                    {
+                        "codigo": "barinas_sur_2",
+                        "nombre": "BARINAS SUR 2"
+                    },
+                    {
+                        "codigo": "barinas_sur_3",
+                        "nombre": "BARINAS SUR 3"
+                    },
+                    {
+                        "codigo": "barinas_sur_4",
+                        "nombre": "BARINAS SUR 4"
+                    }
+                ]
+            }
+        ]
+    },
+    {
+        "codigo": "llanos_de_portuguesa",
+        "nombre": "LLANOS DE PORTUGUESA",
+        "distritos": [
+            {
+                "codigo": "portuguesa_norte",
+                "nombre": "PORTUGUESA NORTE",
+                "sectores": [
+                    {
+                        "codigo": "portuguesa_norte_1",
+                        "nombre": "PORTUGUESA NORTE 1"
+                    },
+                    {
+                        "codigo": "portuguesa_norte_2",
+                        "nombre": "PORTUGUESA NORTE 2"
+                    }
+                ]
+            },
+            {
+                "codigo": "portuguesa_sur",
+                "nombre": "PORTUGUESA SUR",
+                "sectores": [
+                    {
+                        "codigo": "portuguesa_sur_1",
+                        "nombre": "PORTUGUESA SUR 1"
+                    },
+                    {
+                        "codigo": "portuguesa_sur_2",
+                        "nombre": "PORTUGUESA SUR 2"
+                    },
+                    {
+                        "codigo": "portuguesa_sur_3",
+                        "nombre": "PORTUGUESA SUR 3"
+                    }
+                ]
+            }
+        ]
+    },
+    {
+        "codigo": "nor_occidental",
+        "nombre": "NOR-OCCIDENTAL",
+        "distritos": [
+            {
+                "codigo": "nor_occidente",
+                "nombre": "NOR-OCCIDENTE",
+                "sectores": [
+                    {
+                        "codigo": "nor_occidente_1",
+                        "nombre": "NOR-OCCIDENTE 1"
+                    },
+                    {
+                        "codigo": "nor_occidente_2",
+                        "nombre": "NOR-OCCIDENTE 2"
+                    }
+                ]
+            },
+            {
+                "codigo": "zulia_andes",
+                "nombre": "ZULIA ANDES",
+                "sectores": [
+                    {
+                        "codigo": "zulia_andes_1",
+                        "nombre": "ZULIA ANDES 1"
+                    },
+                    {
+                        "codigo": "zulia_andes_2",
+                        "nombre": "ZULIA ANDES 2"
+                    },
+                    {
+                        "codigo": "zulia_andes_3",
+                        "nombre": "ZULIA ANDES 3"
+                    },
+                    {
+                        "codigo": "zulia_andes_4",
+                        "nombre": "ZULIA ANDES 4"
+                    },
+                    {
+                        "codigo": "zulia_andes_5",
+                        "nombre": "ZULIA ANDES 5"
+                    }
+                ]
+            }
+        ]
+    },
+    {
+        "codigo": "nor_oriental",
+        "nombre": "NOR-ORIENTAL",
+        "distritos": [
+            {
+                "codigo": "nor_oriente",
+                "nombre": "NOR-ORIENTE",
+                "sectores": [
+                    {
+                        "codigo": "nor_oriente_1",
+                        "nombre": "NOR-ORIENTE 1"
+                    },
+                    {
+                        "codigo": "nor_oriente_2",
+                        "nombre": "NOR-ORIENTE 2"
+                    },
+                    {
+                        "codigo": "nor_oriente_3",
+                        "nombre": "NOR-ORIENTE 3"
+                    }
+                ]
+            },
+            {
+                "codigo": "peninsular",
+                "nombre": "PENINSULAR",
+                "sectores": [
+                    {
+                        "codigo": "peninsular_1",
+                        "nombre": "PENINSULAR 1"
+                    },
+                    {
+                        "codigo": "peninsular_2",
+                        "nombre": "PENINSULAR 2"
+                    }
+                ]
+            }
+        ]
+    },
+    {
+        "codigo": "occidental",
+        "nombre": "OCCIDENTAL",
+        "distritos": [
+            {
+                "codigo": "falcon_zulia",
+                "nombre": "FALCON ZULIA",
+                "sectores": [
+                    {
+                        "codigo": "falcon_zulia_1",
+                        "nombre": "FALCON ZULIA 1"
+                    },
+                    {
+                        "codigo": "falcon_zulia_2",
+                        "nombre": "FALCON ZULIA 2"
+                    }
+                ]
+            },
+            {
+                "codigo": "guajira",
+                "nombre": "GUAJIRA",
+                "sectores": [
+                    {
+                        "codigo": "guajira_1",
+                        "nombre": "GUAJIRA 1"
+                    },
+                    {
+                        "codigo": "guajira_2",
+                        "nombre": "GUAJIRA 2"
+                    }
+                ]
+            },
+            {
+                "codigo": "maracaibo_zulia",
+                "nombre": "MARACAIBO ZULIA",
+                "sectores": [
+                    {
+                        "codigo": "maracaibo_zulia_1",
+                        "nombre": "MARACAIBO ZULIA 1"
+                    },
+                    {
+                        "codigo": "maracaibo_zulia_2",
+                        "nombre": "MARACAIBO ZULIA 2"
+                    },
+                    {
+                        "codigo": "maracaibo_zulia_3",
+                        "nombre": "MARACAIBO ZULIA 3"
+                    }
+                ]
+            },
+            {
+                "codigo": "perija",
+                "nombre": "PERIJA",
+                "sectores": [
+                    {
+                        "codigo": "perija_1",
+                        "nombre": "PERIJA 1"
+                    },
+                    {
+                        "codigo": "perija_2",
+                        "nombre": "PERIJA 2"
+                    }
+                ]
+            }
+        ]
+    },
+    {
+        "codigo": "sur_occidental",
+        "nombre": "SUR-OCCIDENTAL",
+        "distritos": [
+            {
+                "codigo": "alto_apure",
+                "nombre": "ALTO APURE",
+                "sectores": [
+                    {
+                        "codigo": "alto_apure_1",
+                        "nombre": "ALTO APURE 1"
+                    },
+                    {
+                        "codigo": "alto_apure_2",
+                        "nombre": "ALTO APURE 2"
+                    }
+                ]
+            },
+            {
+                "codigo": "sur_occidente",
+                "nombre": "SUR-OCCIDENTE",
+                "sectores": [
+                    {
+                        "codigo": "sur_occidente_1",
+                        "nombre": "SUR-OCCIDENTE 1"
+                    },
+                    {
+                        "codigo": "sur_occidente_2",
+                        "nombre": "SUR-OCCIDENTE 2"
+                    },
+                    {
+                        "codigo": "sur_occidente_3",
+                        "nombre": "SUR-OCCIDENTE 3"
+                    },
+                    {
+                        "codigo": "sur_occidente_4",
+                        "nombre": "SUR-OCCIDENTE 4"
+                    },
+                    {
+                        "codigo": "sur_occidente_5",
+                        "nombre": "SUR-OCCIDENTE 5"
+                    }
+                ]
+            }
+        ]
+    },
+    {
+        "codigo": "sur_oriental",
+        "nombre": "SUR-ORIENTAL",
+        "distritos": [
+            {
+                "codigo": "bolivar",
+                "nombre": "BOLIVAR",
+                "sectores": [
+                    {
+                        "codigo": "bolivar_1",
+                        "nombre": "BOLIVAR 1"
+                    },
+                    {
+                        "codigo": "bolivar_2",
+                        "nombre": "BOLIVAR 2"
+                    }
+                ]
+            },
+            {
+                "codigo": "delta_monagas",
+                "nombre": "DELTA MONAGAS",
+                "sectores": [
+                    {
+                        "codigo": "delta_monagas_1",
+                        "nombre": "DELTA MONAGAS 1"
+                    },
+                    {
+                        "codigo": "delta_monagas_2",
+                        "nombre": "DELTA MONAGAS 2"
+                    }
+                ]
+            },
+            {
+                "codigo": "sur_oriente",
+                "nombre": "SUR-ORIENTE",
+                "sectores": [
+                    {
+                        "codigo": "sur_oriente_1",
+                        "nombre": "SUR-ORIENTE 1"
+                    },
+                    {
+                        "codigo": "sur_oriente_2",
+                        "nombre": "SUR-ORIENTE 2"
+                    }
+                ]
+            }
+        ]
+    },
+    {
+        "codigo": "tachira",
+        "nombre": "TACHIRA",
+        "distritos": [
+            {
+                "codigo": "tachira_norte",
+                "nombre": "TACHIRA NORTE",
+                "sectores": [
+                    {
+                        "codigo": "tachira_norte_1",
+                        "nombre": "TACHIRA NORTE 1"
+                    },
+                    {
+                        "codigo": "tachira_norte_2",
+                        "nombre": "TACHIRA NORTE 2"
+                    }
+                ]
+            },
+            {
+                "codigo": "tachira_sur",
+                "nombre": "TACHIRA SUR",
+                "sectores": [
+                    {
+                        "codigo": "tachira_sur_1",
+                        "nombre": "TACHIRA SUR 1"
+                    },
+                    {
+                        "codigo": "tachira_sur_2",
+                        "nombre": "TACHIRA SUR 2"
+                    },
+                    {
+                        "codigo": "tachira_sur_3",
+                        "nombre": "TACHIRA SUR 3"
+                    }
+                ]
+            }
+        ]
+    }
+]

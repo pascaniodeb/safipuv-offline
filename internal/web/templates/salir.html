@@ -1,0 +1,8 @@
+{{define "content"}}
+<h1>Salir de SAFIPUV</h1>
+<div class="aviso aviso-aviso" role="status">Al salir se detendrá el servidor local, la base de datos se cerrará y no se podrá usar el programa hasta volver a abrirlo.</div>
+<form method="post" action="/salir" class="panel formulario formulario-angosto">
+  <input type="hidden" name="csrf" value="{{.Base.CSRF}}">
+  <button class="boton boton-peligro" type="submit">Salir de SAFIPUV</button>
+</form>
+{{end}}

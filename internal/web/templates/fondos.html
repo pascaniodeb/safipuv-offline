@@ -1,0 +1,39 @@
+{{define "content"}}
+<div class="titulo-pagina">
+  <h1>Fondos</h1>
+  <a class="boton" href="/">Inicio</a>
+</div>
+
+<section class="panel panel-aviso">
+  <p>Solo el saldo de apertura de ABISOP viene del libro. Los de campamento y Única los fija el tesorero al abrir cada fondo.</p>
+</section>
+
+{{if not .Cards}}
+<div class="vacio"><p>Aún no hay meses. Importe el primero para ver los fondos.</p></div>
+{{else}}
+<div class="tarjetas">
+  {{range .Cards}}
+  <article class="tarjeta">
+    <h2><a href="/fondos/{{.Fund.Name}}">{{.Fund.Label}}</a></h2>
+    {{if .Error}}
+    <p class="error-campo">{{.Error}}</p>
+    {{else if not .HasOpening}}
+    <p class="sub">Falta el saldo de apertura: fíjelo en el detalle del fondo para ver su estado.</p>
+    {{else}}
+    <div class="tabla-wrap">
+      <table class="tabla">
+        <thead><tr><th scope="col">Concepto</th><th scope="col" class="num">Bolívares</th><th scope="col" class="num">Dólares</th><th scope="col" class="num">Pesos</th></tr></thead>
+        <tbody>
+          <tr><th scope="row" data-label="Concepto">Apertura</th><td class="num" data-label="Bolívares">{{monto "VES" .Opening.VES}}</td><td class="num" data-label="Dólares">{{monto "USD" .Opening.USD}}</td><td class="num" data-label="Pesos">{{monto "COP" .Opening.COP}}</td></tr>
+          <tr><th scope="row" data-label="Concepto">Entradas</th><td class="num" data-label="Bolívares">{{monto "VES" .Received.VES}}</td><td class="num" data-label="Dólares">{{monto "USD" .Received.USD}}</td><td class="num" data-label="Pesos">{{monto "COP" .Received.COP}}</td></tr>
+          <tr><th scope="row" data-label="Concepto">Salidas</th><td class="num" data-label="Bolívares">{{monto "VES" .Sent.VES}}</td><td class="num" data-label="Dólares">{{monto "USD" .Sent.USD}}</td><td class="num" data-label="Pesos">{{monto "COP" .Sent.COP}}</td></tr>
+        </tbody>
+        <tfoot><tr><th scope="row" data-label="Concepto">Saldo</th><td class="num" data-label="Bolívares">{{monto "VES" .Closing.VES}}</td><td class="num" data-label="Dólares">{{monto "USD" .Closing.USD}}</td><td class="num" data-label="Pesos">{{monto "COP" .Closing.COP}}</td></tr></tfoot>
+      </table>
+    </div>
+    {{end}}
+  </article>
+  {{end}}
+</div>
+{{end}}
+{{end}}

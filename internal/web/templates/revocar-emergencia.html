@@ -1,0 +1,30 @@
+{{define "content"}}
+<div class="titulo-pagina">
+  <h1>Confirmar revocación</h1>
+  <a class="boton" href="/deduccion-especial">Volver a la deducción especial</a>
+</div>
+
+<section class="panel formulario-angosto">
+  <h2>{{deductionName .Record.Emergency.Name}} · número {{.Record.ID}}</h2>
+  <dl class="detalle">
+    <div><dt>Período</dt><dd>{{monthRange .Record.Emergency.From .Record.Emergency.To}}</dd></div>
+    <div><dt>Porcentaje</dt><dd>{{pct .Record.Emergency.Percent}} %</dd></div>
+    <div><dt>Niveles</dt><dd>{{range .Record.Emergency.Levels}}<span class="insignia">{{levelLabel .}}</span> {{end}}</dd></div>
+    <div><dt>Motivo original</dt><dd>{{.Record.Reason}}</dd></div>
+  </dl>
+  <p class="aviso aviso-aviso">Esta acción conserva la deducción especial en el historial, pero deja de aplicarla.</p>
+  <form method="post" action="/deduccion-especial/{{.Record.ID}}/revocar" class="formulario">
+    <input type="hidden" name="csrf" value="{{.Base.CSRF}}">
+    <div class="campo">
+      <label for="revocacion-motivo">Motivo de la revocación</label>
+      <textarea id="revocacion-motivo" name="motivo" minlength="10" maxlength="255" required aria-invalid="{{if fieldError .Base "motivo"}}true{{else}}false{{end}}" aria-describedby="{{if fieldError .Base "motivo"}}error-motivo{{end}}"></textarea>
+      <p class="ayuda">Escriba entre 10 y 255 caracteres.</p>
+      {{with fieldError .Base "motivo"}}<p class="error-campo" id="error-motivo" role="alert">{{.}}</p>{{end}}
+    </div>
+    <div class="acciones-confirmacion">
+      <button class="boton boton-peligro" type="submit">Sí, revocar deducción especial</button>
+      <a class="boton" href="/deduccion-especial">Cancelar</a>
+    </div>
+  </form>
+</section>
+{{end}}

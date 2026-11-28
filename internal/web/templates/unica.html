@@ -1,0 +1,73 @@
+{{define "content"}}
+<div class="titulo-pagina">
+  <h1>Lista de la Única</h1>
+  <div class="acciones-confirmacion">
+    <a class="boton" href="/unica/excel?anio={{.Year}}">Descargar Excel</a>
+    <a class="boton" href="/">Inicio</a>
+  </div>
+</div>
+
+<div class="encabezado-impresion" aria-hidden="true">
+  <p class="titulo-impresion">Única Sectorial recogida en {{.Year}}: entrega del {{.Percent}} %</p>
+  <p class="fecha-impresion">Impreso el {{.PrintedOn}}</p>
+</div>
+
+<section class="panel sin-impresion">
+  <h2>Año de la entrega</h2>
+  <form method="get" action="/unica" class="fila-form">
+    <label for="anio">Año en que se recogió</label>
+    <select id="anio" name="anio">
+      {{range .Years}}<option value="{{.Value}}"{{if .Selected}} selected{{end}}>{{.Value}}</option>{{end}}
+    </select>
+    <button class="boton" type="submit">Ver lista</button>
+    <button class="boton" type="button" data-imprimir>Imprimir</button>
+  </form>
+  <p class="ayuda">La parte de cada pastor se redondea a centavos; el total es la suma de las filas, para que la lista que se firme cuadre.</p>
+</section>
+
+{{if .Empty}}
+<div class="vacio"><p>{{.Empty}}</p></div>
+{{else}}
+<section class="panel panel-lista">
+  <div class="tabla-wrap">
+    <table class="tabla">
+      <caption class="titulo-tabla">Única Sectorial recogida en {{.Year}}: entrega del {{.Percent}} %</caption>
+      <thead>
+        <tr><th scope="col" rowspan="2">Iglesia</th><th scope="col" rowspan="2">Pastor</th><th scope="col" colspan="3">Entregó en el año</th><th scope="col" colspan="3">Se le entrega</th><th scope="col" rowspan="2">Firma</th></tr>
+        <tr><th scope="col" class="num">Bs</th><th scope="col" class="num">USD</th><th scope="col" class="num">COP</th><th scope="col" class="num">Bs</th><th scope="col" class="num">USD</th><th scope="col" class="num">COP</th></tr>
+      </thead>
+      <tbody>
+        {{range .Rows}}
+        <tr>
+          <th scope="row" data-label="Iglesia">{{.Church}}</th>
+          <td data-label="Pastor">{{.Pastor}}</td>
+          <td class="num" data-label="Entregó Bs">{{index .Cells 0}}</td>
+          <td class="num" data-label="Entregó USD">{{index .Cells 1}}</td>
+          <td class="num" data-label="Entregó COP">{{index .Cells 2}}</td>
+          <td class="num" data-label="Se entrega Bs">{{index .Cells 3}}</td>
+          <td class="num" data-label="Se entrega USD">{{index .Cells 4}}</td>
+          <td class="num" data-label="Se entrega COP">{{index .Cells 5}}</td>
+          <td class="celda-firma" data-label="Firma" aria-label="Espacio para firmar"></td>
+        </tr>
+        {{else}}
+        <tr><td colspan="9">{{$.Empty}}</td></tr>
+        {{end}}
+      </tbody>
+      <tfoot>
+        <tr>
+          <th scope="row" data-label="Iglesia">Total</th>
+          <td data-label="Pastor">—</td>
+          <td class="num" data-label="Entregó Bs">{{index .Totals 0}}</td>
+          <td class="num" data-label="Entregó USD">{{index .Totals 1}}</td>
+          <td class="num" data-label="Entregó COP">{{index .Totals 2}}</td>
+          <td class="num" data-label="Se entrega Bs">{{index .Totals 3}}</td>
+          <td class="num" data-label="Se entrega USD">{{index .Totals 4}}</td>
+          <td class="num" data-label="Se entrega COP">{{index .Totals 5}}</td>
+          <td class="celda-firma" data-label="Firma"></td>
+        </tr>
+      </tfoot>
+    </table>
+  </div>
+</section>
+{{end}}
+{{end}}

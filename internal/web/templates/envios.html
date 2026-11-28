@@ -1,0 +1,38 @@
+{{define "content"}}
+<div class="titulo-pagina">
+  <h1>Envíos de {{.Label}}</h1>
+  <a class="boton" href="/">Inicio</a>
+</div>
+{{template "month-tabs" .}}
+
+<section class="panel">
+  <h2>Vista previa</h2>
+  <form method="get" action="/meses/{{.Mes}}/envios" class="fila-form">
+    <label for="moneda">Moneda de pago</label>
+    <select id="moneda" name="moneda">
+      {{if eq .Currency "ves"}}<option value="ves" selected>Bolívares (VES)</option>{{else}}<option value="ves">Bolívares (VES)</option>{{end}}
+      {{if eq .Currency "usd"}}<option value="usd" selected>Dólares (USD)</option>{{else}}<option value="usd">Dólares (USD)</option>{{end}}
+      {{if eq .Currency "cop"}}<option value="cop" selected>Pesos (COP)</option>{{else}}<option value="cop">Pesos (COP)</option>{{end}}
+    </select>
+    <button class="boton" type="submit">Ver sugerencias</button>
+  </form>
+  <p class="ayuda">Esta vista no registra asientos. Primero revise los montos y luego pase a la confirmación.</p>
+</section>
+
+{{if .Error}}
+<div class="aviso aviso-error" role="alert">{{.Error}}</div>
+{{else}}
+<section class="panel">
+  <h2>Lo sugerido en {{.CurrencyTag}}</h2>
+  {{template "suggestions-table" .}}
+</section>
+
+{{if .FromBook}}
+<section class="panel panel-aviso"><h2>Mes de historial</h2><p>{{.Notice}}</p></section>
+{{else if .Suggestions}}
+<div class="acciones-confirmacion">
+  <a class="boton boton-principal" href="/meses/{{.Mes}}/envios/confirmar?moneda={{.Currency}}">Revisar y confirmar</a>
+</div>
+{{end}}
+{{end}}
+{{end}}

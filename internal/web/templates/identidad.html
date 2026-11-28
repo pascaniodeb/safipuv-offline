@@ -1,0 +1,62 @@
+{{define "content"}}
+<div class="titulo-pagina">
+  <h1>{{if .Registered}}Mis datos{{else}}Bienvenido a SAFIPUV{{end}}</h1>
+  {{if .Registered}}<a class="boton" href="/">Inicio</a>{{end}}
+</div>
+{{if not .Registered}}<p class="sub">Antes de empezar, indique a qué sector pertenece este programa y quién es el tesorero. Quedará guardado solo en esta computadora.</p>{{end}}
+
+<section class="panel">
+  <form method="post" action="/identidad" class="formulario" id="form-identidad" novalidate>
+    <input type="hidden" name="csrf" value="{{.Base.CSRF}}">
+    <div class="rejilla-form">
+      <div class="campo">
+        <label for="region">Región</label>
+        <select id="region" name="region">
+          <option value="">Elija la región</option>
+          {{range .Regions}}<option value="{{.Codigo}}"{{if eq .Codigo $.RegionCode}} selected{{end}}>{{.Nombre}}</option>{{end}}
+        </select>
+      </div>
+      <div class="campo">
+        <label for="distrito">Distrito</label>
+        <select id="distrito" name="distrito">
+          <option value="">Elija el distrito</option>
+          {{range .Regions}}{{$region := .Codigo}}{{range .Distritos}}<option value="{{.Codigo}}" data-region="{{$region}}"{{if eq .Codigo $.DistrictCd}} selected{{end}}>{{.Nombre}}</option>{{end}}{{end}}
+        </select>
+      </div>
+      <div class="campo">
+        <label for="sector">Sector</label>
+        <select id="sector" name="sector" required aria-invalid="{{if fieldError .Base "sector"}}true{{else}}false{{end}}"{{if fieldError .Base "sector"}} aria-describedby="error-sector"{{end}}>
+          <option value="">Elija el sector</option>
+          {{range .Regions}}{{range .Distritos}}{{$distrito := .Codigo}}{{range .Sectores}}<option value="{{.Codigo}}" data-distrito="{{$distrito}}"{{if eq .Codigo $.Values.SectorCode}} selected{{end}}>{{.Nombre}}</option>{{end}}{{end}}{{end}}
+        </select>
+        {{with fieldError .Base "sector"}}<p class="error-campo" id="error-sector" role="alert">{{.}}</p>{{end}}
+      </div>
+      <div class="campo">
+        <label for="nombres">Nombres del tesorero</label>
+        <input id="nombres" name="nombres" value="{{.Values.FirstNames}}" autocomplete="off" required maxlength="80" aria-invalid="{{if fieldError .Base "nombres"}}true{{else}}false{{end}}"{{if fieldError .Base "nombres"}} aria-describedby="error-nombres"{{end}}>
+        {{with fieldError .Base "nombres"}}<p class="error-campo" id="error-nombres" role="alert">{{.}}</p>{{end}}
+      </div>
+      <div class="campo">
+        <label for="apellidos">Apellidos del tesorero</label>
+        <input id="apellidos" name="apellidos" value="{{.Values.LastNames}}" autocomplete="off" required maxlength="80" aria-invalid="{{if fieldError .Base "apellidos"}}true{{else}}false{{end}}"{{if fieldError .Base "apellidos"}} aria-describedby="error-apellidos"{{end}}>
+        {{with fieldError .Base "apellidos"}}<p class="error-campo" id="error-apellidos" role="alert">{{.}}</p>{{end}}
+      </div>
+      <div class="campo">
+        <label for="nacionalidad">Nacionalidad</label>
+        <select id="nacionalidad" name="nacionalidad" aria-invalid="{{if fieldError .Base "nacionalidad"}}true{{else}}false{{end}}"{{if fieldError .Base "nacionalidad"}} aria-describedby="error-nacionalidad"{{end}}>
+          <option value="V"{{if ne .Values.Nationality "E"}} selected{{end}}>V (venezolano)</option>
+          <option value="E"{{if eq .Values.Nationality "E"}} selected{{end}}>E (extranjero)</option>
+        </select>
+        {{with fieldError .Base "nacionalidad"}}<p class="error-campo" id="error-nacionalidad" role="alert">{{.}}</p>{{end}}
+      </div>
+      <div class="campo">
+        <label for="cedula">Cédula</label>
+        <input id="cedula" name="cedula" value="{{.Values.Cedula}}" inputmode="numeric" autocomplete="off" required aria-invalid="{{if fieldError .Base "cedula"}}true{{else}}false{{end}}" aria-describedby="ayuda-cedula{{if fieldError .Base "cedula"}} error-cedula{{end}}">
+        <p class="ayuda" id="ayuda-cedula">Solo números, sin puntos. Por ejemplo, 12345678.</p>
+        {{with fieldError .Base "cedula"}}<p class="error-campo" id="error-cedula" role="alert">{{.}}</p>{{end}}
+      </div>
+    </div>
+    <button class="boton boton-principal" type="submit">{{if .Registered}}Guardar cambios{{else}}Guardar y empezar{{end}}</button>
+  </form>
+</section>
+{{end}}

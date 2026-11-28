@@ -1,0 +1,122 @@
+{{define "content"}}
+<div class="titulo-pagina">
+  <h1>Fondo {{.Fund.Label}}</h1>
+  <div class="acciones-confirmacion">
+    {{if .Resumen.HasOpening}}<a class="boton" href="/fondos/{{.Fund.Name}}/excel">Descargar Excel</a>{{end}}
+    <a class="boton" href="/fondos">Fondos</a>
+  </div>
+</div>
+
+<p class="sub">Cuentas {{.Fund.IncomeCode}} ({{accountName .Fund.IncomeCode}}) y {{.Fund.ExpenseCode}} ({{accountName .Fund.ExpenseCode}}). Cada moneda va por separado: el fondo no convierte entre monedas.</p>
+
+{{if .NoMonths}}
+<div class="vacio"><p>Aún no hay meses. Importe el primero para ver el estado del fondo.</p></div>
+{{else}}
+
+{{if .Resumen.Error}}
+<div class="aviso aviso-error" role="alert">{{.Resumen.Error}}</div>
+{{else if not .Resumen.HasOpening}}
+<section class="panel panel-aviso">
+  <h2>Falta el saldo de apertura</h2>
+  <p>Fije con cuánto arrancó el fondo el primer mes: sin eso no hay con qué empezar la cuenta.</p>
+</section>
+{{else}}
+
+{{if .Resumen.Negative}}
+<div class="aviso aviso-aviso" role="alert">El saldo queda negativo en {{range $i, $m := .Resumen.Negative}}{{if $i}}, {{end}}{{monthLabel $m}}{{end}}. Los fondos no se convierten entre monedas: puede ser que se pagó en una moneda lo que entró en otra.</div>
+{{end}}
+
+{{range .Resumen.Currencies}}
+{{if .Used}}
+<section class="panel">
+  <h2>Estado mes a mes en {{.Label}}</h2>
+  <div class="tabla-wrap">
+    <table class="tabla">
+      <thead><tr><th scope="col">Mes</th><th scope="col" class="num">Apertura</th><th scope="col" class="num">Entró</th><th scope="col" class="num">Salió</th><th scope="col" class="num">Queda</th></tr></thead>
+      <tbody>
+        {{range .Months}}
+        <tr>
+          <th scope="row" data-label="Mes">{{monthLabel .Month}}</th>
+          <td class="num" data-label="Apertura">{{.Opening}}</td>
+          <td class="num" data-label="Entró">{{.Received}}</td>
+          <td class="num" data-label="Salió">{{.Sent}}</td>
+          <td class="num" data-label="Queda">{{.Closing}}</td>
+        </tr>
+        {{end}}
+      </tbody>
+      <tfoot>
+        <tr>
+          <th scope="row" data-label="Mes">Totales</th>
+          <td class="num" data-label="Apertura del primer mes">—</td>
+          <td class="num" data-label="Entradas">{{.TotalReceived}}</td>
+          <td class="num" data-label="Salidas">{{.TotalSent}}</td>
+          <td class="num" data-label="Saldo al cierre">{{.FinalClosing}}</td>
+        </tr>
+      </tfoot>
+    </table>
+  </div>
+</section>
+{{end}}
+{{else}}
+<section class="panel panel-aviso">
+  <p>El fondo abrió con ceros y no ha movido ninguna moneda todavía.</p>
+</section>
+{{end}}
+
+<section class="panel">
+  <h2>Detalle de cada salida</h2>
+  <div class="tabla-wrap">
+    <table class="tabla">
+      <thead><tr><th scope="col">Mes</th><th scope="col">Fecha</th><th scope="col">Concepto</th><th scope="col">Referencia</th><th scope="col" class="num">Bolívares</th><th scope="col" class="num">Dólares</th><th scope="col" class="num">Pesos</th></tr></thead>
+      <tbody>
+        {{range .Resumen.Movements}}
+        <tr>
+          <th scope="row" data-label="Mes">{{monthLabel .Month}}</th>
+          <td data-label="Fecha">{{if .Date}}{{dateLabel .Date}}{{else}}—{{end}}</td>
+          <td data-label="Concepto">{{if .Concept}}{{.Concept}}{{else}}—{{end}}</td>
+          <td data-label="Referencia">{{if .Reference}}{{.Reference}}{{else}}—{{end}}</td>
+          <td class="num" data-label="Bolívares">{{monto "VES" .Amount.VES}}</td>
+          <td class="num" data-label="Dólares">{{monto "USD" .Amount.USD}}</td>
+          <td class="num" data-label="Pesos">{{monto "COP" .Amount.COP}}</td>
+        </tr>
+        {{else}}
+        <tr><td colspan="7">Aún no hay salidas registradas en este fondo.</td></tr>
+        {{end}}
+      </tbody>
+    </table>
+  </div>
+</section>
+{{end}}
+{{end}}
+
+<section class="panel">
+  <h2>Saldo de apertura</h2>
+  <form method="post" action="/fondos/{{.Fund.Name}}/apertura" class="formulario">
+    <input type="hidden" name="csrf" value="{{.Base.CSRF}}">
+    <div class="rejilla-form">
+      <div class="campo">
+        <label for="fondo-mes">El fondo abre en</label>
+        <input id="fondo-mes" type="month" name="mes" required aria-invalid="{{if fieldError .Base "mes"}}true{{else}}false{{end}}" aria-describedby="{{if fieldError .Base "mes"}}error-mes{{end}}">
+        {{with fieldError .Base "mes"}}<p class="error-campo" id="error-mes" role="alert">{{.}}</p>{{end}}
+      </div>
+      <div class="campo">
+        <label for="fondo-ves">Bolívares</label>
+        <input id="fondo-ves" name="ves" inputmode="decimal" autocomplete="off" placeholder="1.234,56" aria-invalid="{{if fieldError .Base "ves"}}true{{else}}false{{end}}" aria-describedby="{{if fieldError .Base "ves"}}error-ves{{end}}">
+        {{with fieldError .Base "ves"}}<p class="error-campo" id="error-ves" role="alert">{{.}}</p>{{end}}
+      </div>
+      <div class="campo">
+        <label for="fondo-usd">Dólares</label>
+        <input id="fondo-usd" name="usd" inputmode="decimal" autocomplete="off" placeholder="1234,56" aria-invalid="{{if fieldError .Base "usd"}}true{{else}}false{{end}}" aria-describedby="{{if fieldError .Base "usd"}}error-usd{{end}}">
+        {{with fieldError .Base "usd"}}<p class="error-campo" id="error-usd" role="alert">{{.}}</p>{{end}}
+      </div>
+      <div class="campo">
+        <label for="fondo-cop">Pesos</label>
+        <input id="fondo-cop" name="cop" inputmode="decimal" autocomplete="off" placeholder="1234,56" aria-invalid="{{if fieldError .Base "cop"}}true{{else}}false{{end}}" aria-describedby="{{if fieldError .Base "cop"}}error-cop{{end}}">
+        {{with fieldError .Base "cop"}}<p class="error-campo" id="error-cop" role="alert">{{.}}</p>{{end}}
+      </div>
+    </div>
+    <p class="ayuda">Use coma para los centavos. Puede usar punto para separar miles. Deje en cero lo que no trae el fondo.</p>
+    <button class="boton boton-principal" type="submit">Guardar apertura</button>
+  </form>
+</section>
+{{end}}

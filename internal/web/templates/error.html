@@ -1,0 +1,6 @@
+{{define "content"}}
+<h1>Error {{.Status}}</h1>
+<p>{{.Message}}</p>
+{{if .IncidentID}}<p><strong>Identificador de incidente:</strong> {{.IncidentID}}</p>{{end}}
+<p><a class="boton" href="/">Volver al inicio</a></p>
+{{end}}
