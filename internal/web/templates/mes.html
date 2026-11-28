@@ -92,22 +92,22 @@
   <div class="tabla-wrap">
     <table class="tabla">
       <thead>
-        <tr><th scope="col">Nivel</th><th scope="col" class="num">Corresponde</th><th scope="col" class="num">A la nación</th><th scope="col" class="num">Queda</th></tr>
+        <tr><th scope="col">Nivel</th><th scope="col" class="num">Corresponde</th><th scope="col" class="num">Al nivel nacional</th><th scope="col" class="num">Queda</th></tr>
       </thead>
       <tbody>
         {{range .View.Emergency.Lines}}
         <tr>
           <th scope="row" data-label="Nivel">{{.Label}}</th>
           <td class="num" data-label="Corresponde">{{monto "VES" .Owed}}</td>
-          <td class="num" data-label="A la nación">{{monto "VES" .Redirected}}</td>
+          <td class="num" data-label="Al nivel nacional">{{monto "VES" .Redirected}}</td>
           <td class="num" data-label="Queda">{{monto "VES" .Delivered}}</td>
         </tr>
         {{end}}
       </tbody>
       <tfoot>
         <tr>
-          <th scope="row" data-label="Nivel">Total que suma la nación</th>
-          <td class="num" colspan="3" data-label="A la nación">{{monto "VES" .View.Emergency.ToNation}}</td>
+          <th scope="row" data-label="Nivel">Total que suma el nivel nacional</th>
+          <td class="num" colspan="3" data-label="Al nivel nacional">{{monto "VES" .View.Emergency.ToNation}}</td>
         </tr>
       </tfoot>
     </table>
@@ -115,6 +115,7 @@
 </section>
 {{end}}
 
+{{if .View.HasConvention}}
 <section class="panel">
   <h2>Convención del mes</h2>
   <form method="post" action="/meses/{{.Mes}}/convencion" class="fila-form">
@@ -123,10 +124,11 @@
     <select id="convencion" name="convencion" aria-invalid="{{if fieldError .Base "convencion"}}true{{else}}false{{end}}" aria-describedby="{{if fieldError .Base "convencion"}}error-convencion{{end}}">
       <option value="district"{{if eq $.Convention "district"}} selected{{end}}>Distrito</option>
       <option value="region"{{if eq $.Convention "region"}} selected{{end}}>Región</option>
-      <option value="nation"{{if eq $.Convention "nation"}} selected{{end}}>Nación</option>
+      <option value="nation"{{if eq $.Convention "nation"}} selected{{end}}>Nacional</option>
     </select>
     {{with fieldError .Base "convencion"}}<p class="error-campo" id="error-convencion" role="alert">{{.}}</p>{{end}}
     <button class="boton" type="submit">Guardar</button>
   </form>
 </section>
+{{end}}
 {{end}}

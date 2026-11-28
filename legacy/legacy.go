@@ -380,7 +380,7 @@ func (b *Book) finish(months map[string]*MonthConfig) {
 		}
 
 		if convention[id] {
-			b.issue(SeverityWarning, sheetHistory, 0, "%s: el libro no guarda a qué nivel va la convención; se asume la nación", id)
+			b.issue(SeverityWarning, sheetHistory, 0, "%s: el libro no guarda a qué nivel va la convención; se asume el nivel nacional", id)
 		}
 
 		slots := 0
@@ -410,7 +410,7 @@ func amountIsZero(text string) bool {
 func (b *Book) ApplyConventions(levels map[string]engine.Level) error {
 	for month, level := range levels {
 		if !level.Valid() || level == engine.LevelSector {
-			return fmt.Errorf("la convención de %s no puede ir a %q: distrito, región o nación", month, level)
+			return fmt.Errorf("la convención de %s no puede ir a %q: distrito, región o nacional", month, level)
 		}
 
 		found := false

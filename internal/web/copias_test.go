@@ -60,9 +60,12 @@ func nuevoDBConMes(t *testing.T, dir string) *store.Store {
 	t.Cleanup(func() { _ = db.Close() })
 
 	if err := db.ImportBook(&legacy.Book{
-		Year:    2026,
-		Months:  []legacy.MonthConfig{{Month: "2026-10", ConventionLevel: engine.LevelNation, Temporaries: map[engine.Key]engine.Temporary{}}},
-		Entries: []legacy.Entry{{Month: "2026-10", Church: "A", Pastor: "UNO", Original: "DIEZMOS", Key: engine.Diezmos, Currency: "ves", Amount: "1000"}},
+		Year:   2026,
+		Months: []legacy.MonthConfig{{Month: "2026-10", ConventionLevel: engine.LevelNation, Temporaries: map[engine.Key]engine.Temporary{}}},
+		Entries: []legacy.Entry{
+			{Month: "2026-10", Church: "A", Pastor: "UNO", Original: "DIEZMOS", Key: engine.Diezmos, Currency: "ves", Amount: "1000"},
+			{Month: "2026-10", Church: "A", Pastor: "UNO", Original: "CONVENCION REG.", Key: engine.Convencion, Currency: "ves", Amount: "100"},
+		},
 	}); err != nil {
 		t.Fatal(err)
 	}
@@ -167,7 +170,7 @@ func TestRestoreRejectsInvalidDatabase(t *testing.T) {
 
 	page := body(t, get(t, client, ts.URL+"/meses/2026-10"))
 	if !strings.Contains(page, `value="nation" selected`) {
-		t.Errorf("la convención original debía seguir siendo Nación:\n%s", page)
+		t.Errorf("la convención original debía seguir siendo Nacional:\n%s", page)
 	}
 }
 
@@ -203,10 +206,10 @@ func TestRestoreKeepsPreviousCopy(t *testing.T) {
 		t.Fatalf("la restauración debió usar PRG a /copias: %d %s", resp.StatusCode, resp.Header.Get("Location"))
 	}
 
-	// Después de restaurar, el estado vuelve a Nación.
+	// Después de restaurar, el estado vuelve a Nacional.
 	page := body(t, get(t, client, ts.URL+"/meses/2026-10"))
 	if !strings.Contains(page, `value="nation" selected`) {
-		t.Errorf("tras restaurar la copia antigua, la convención debía ser Nación:\n%s", page)
+		t.Errorf("tras restaurar la copia antigua, la convención debía ser Nacional:\n%s", page)
 	}
 	if strings.Contains(page, `value="region" selected`) {
 		t.Error("la convención no debía seguir siendo Región tras restaurar")
@@ -417,6 +420,7 @@ func seedMesNacion(t *testing.T) *store.Store {
 		},
 		Entries: []legacy.Entry{
 			{Month: "2026-10", Church: "A", Pastor: "UNO", Original: "DIEZMOS", Key: engine.Diezmos, Currency: "ves", Amount: "1000"},
+			{Month: "2026-10", Church: "A", Pastor: "UNO", Original: "CONVENCION REG.", Key: engine.Convencion, Currency: "ves", Amount: "100"},
 		},
 	}
 	if err := db.ImportBook(book); err != nil {

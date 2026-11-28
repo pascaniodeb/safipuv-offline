@@ -463,7 +463,7 @@ func TestInicioAndReporteWithSampleData(t *testing.T) {
 	for _, want := range []string{
 		"Reporte de noviembre de 2026", "DIEZMOS", "CONVENCIÓN", "ÚNICA SECTORIAL", "EVANGELISMO SECTORIAL",
 		"3.000,00", "6,00", "15.000,00", // diezmos en VES, USD y COP
-		"Reparto", "Sector", "Distrito", "Región", "Nación",
+		"Reparto", "Sector", "Distrito", "Región", "Nacional",
 		"1.350,00", "225,00", // sector y distrito del reparto
 		"Deducción especial", "375,00", // 50 % de los 750 del sector en diezmos
 		"Convención del mes", `name="csrf"`,

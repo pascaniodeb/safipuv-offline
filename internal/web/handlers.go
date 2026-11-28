@@ -789,7 +789,7 @@ func (s *Server) handleConvencion(w http.ResponseWriter, r *http.Request) {
 		}
 
 		s.addFlash(r, "error", err.Error())
-		s.addFieldErrors(r, map[string]string{"convencion": "Elija distrito, región o nación. Escriba, por ejemplo, región."})
+		s.addFieldErrors(r, map[string]string{"convencion": "Elija distrito, región o nacional. Escriba, por ejemplo, región."})
 		http.Redirect(w, r, "/meses/"+mes, http.StatusSeeOther)
 
 		return

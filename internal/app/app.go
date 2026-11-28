@@ -22,7 +22,7 @@ func LevelLabel(level string) string {
 	case "region":
 		return "Región"
 	case "nation":
-		return "Nación"
+		return "Nacional"
 	}
 
 	return level

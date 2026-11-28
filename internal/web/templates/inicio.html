@@ -25,10 +25,10 @@
 {{if .Last}}
 <p class="ultimo-mes">
   <strong><a href="/meses/{{.Last.Month}}">{{.Last.Label}}</a></strong>
-  <span>Convención: {{.Last.Convention}}</span>
+  {{if .Last.HasConvention}}<span>Convención: {{.Last.Convention}}</span>{{end}}
   {{if .Last.Emergency}}<span class="insignia insignia-emergencia">Deducción especial vigente</span>{{end}}
   {{if not .Last.HasRate}}<span class="insignia">Sin tasa</span>{{end}}
-  <span>{{.Last.Entries}} pastores</span>
+  <span>{{.Last.Pastors}} pastores</span>
   {{range .Last.Totals}}<span class="monto">{{.Amount}} <span class="moneda">{{.Code}}</span></span>{{end}}
 </p>
 

@@ -187,7 +187,7 @@ func (s *Store) Emergencies() ([]EmergencyRecord, error) {
 // SetConvention cambia el nivel al que va la convención de un mes: distrito, región o nación.
 func (s *Store) SetConvention(month string, level engine.Level) error {
 	if !level.Valid() || level == engine.LevelSector {
-		return errors.New("la convención va al distrito, la región o la nación")
+		return errors.New("la convención va al distrito, la región o el nivel nacional")
 	}
 
 	result, err := s.db.Exec("UPDATE months SET convention_level = ? WHERE month = ?", string(level), month)

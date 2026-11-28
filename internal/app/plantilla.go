@@ -53,6 +53,10 @@ func ImportPlantilla(db *store.Store, options PlantillaOptions) (*ImportSummary,
 		return nil, err
 	}
 
+	if options.Convention == "" && hasConventionAmounts(sheet) {
+		return nil, errors.New("la plantilla trae montos de convención: elija a qué nivel van (distrito, región o nacional)")
+	}
+
 	settings := store.MonthSettings{
 		Month: firstOf(options.Month, sheet.Month), USD: firstOf(options.USD, sheet.USD), COP: firstOf(options.COP, sheet.COP),
 		ConventionLevel: engine.Level(options.Convention), TemporaryLevels: map[engine.Key]engine.Level{},
@@ -158,4 +162,22 @@ func orZero(x *big.Rat) *big.Rat {
 	}
 
 	return x
+}
+
+// hasConventionAmounts dice si alguna fila de la plantilla trae montos de la convención.
+func hasConventionAmounts(sheet *plantilla.Sheet) bool {
+	for _, row := range sheet.Rows {
+		amounts, ok := row.Amounts[engine.Convencion]
+		if !ok {
+			continue
+		}
+
+		for _, value := range []*big.Rat{amounts.VES, amounts.USD, amounts.COP} {
+			if value != nil && value.Sign() != 0 {
+				return true
+			}
+		}
+	}
+
+	return false
 }

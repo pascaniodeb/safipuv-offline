@@ -57,6 +57,7 @@ type ReportView struct {
 	// Received es lo que entregaron los pastores, ofrenda por ofrenda, en la moneda original y sin convertir; ReceivedTotal
 	// suma cada moneda. RateUSD (bolívares por dólar) y RateCOP (pesos por bolívar) son las tasas con que se convierte lo demás.
 	Received      []store.ReceivedLine
+	HasConvention bool // el mes trae montos de convención: solo entonces se elige y se muestra su nivel
 	ReceivedTotal accounting.Balance
 	RateUSD       *big.Rat
 	RateCOP       *big.Rat
@@ -76,6 +77,12 @@ func Report(db *store.Store, month string) (*ReportView, error) {
 	view.Received, view.ReceivedTotal, err = db.Received(month)
 	if err != nil {
 		return nil, err
+	}
+
+	for _, line := range view.Received {
+		if line.Key == engine.Convencion {
+			view.HasConvention = true
+		}
 	}
 
 	for _, key := range report.Keys {
@@ -165,12 +172,15 @@ type MoneyLine struct {
 type MonthCard struct {
 	Month      string
 	Label      string
-	Entries    int
+	Entries    int // líneas de montos del mes (no pastores)
+	Pastors    int
 	HasRate    bool
 	Convention string
 	FromBook   bool
 	Emergency  bool
-	Totals     []MoneyLine
+	// HasConvention dice si el mes trae montos de convención; sin ellos no se muestra su nivel.
+	HasConvention bool
+	Totals        []MoneyLine
 }
 
 // MonthCards lista los meses del más reciente al más antiguo, listos para el inicio.
@@ -184,7 +194,7 @@ func MonthCards(db *store.Store) ([]MonthCard, error) {
 
 	for _, overview := range overviews {
 		card := MonthCard{
-			Month: overview.Month, Label: MonthLabel(overview.Month), Entries: overview.Entries,
+			Month: overview.Month, Label: MonthLabel(overview.Month), Entries: overview.Entries, Pastors: overview.Pastors, HasConvention: overview.HasConvention,
 			HasRate: overview.HasRate, Convention: LevelLabel(string(overview.Convention)),
 			FromBook: overview.FromBook, Emergency: overview.Emergency,
 		}

@@ -40,12 +40,14 @@
   </div>
 
   <div class="campo">
-    <label for="convencion">Convención del mes</label>
+    <label for="convencion">Convención del mes (si hay)</label>
     <select id="convencion" name="convencion" aria-invalid="{{if fieldError .Base "convencion"}}true{{else}}false{{end}}" aria-describedby="{{if fieldError .Base "convencion"}}error-convencion{{end}}">
+      <option value="" selected>No hay convención este mes</option>
       <option value="district">Distrito</option>
       <option value="region">Región</option>
-      <option value="nation" selected>Nación</option>
+      <option value="nation">Nacional</option>
     </select>
+    <p class="ayuda">Solo si la plantilla trae montos de convención: elija a qué nivel van.</p>
     {{with fieldError .Base "convencion"}}<p class="error-campo" id="error-convencion" role="alert">{{.}}</p>{{end}}
   </div>
 
@@ -68,7 +70,7 @@
           <option value="sector">Sector</option>
           <option value="district">Distrito</option>
           <option value="region">Región</option>
-          <option value="nation">Nación</option>
+          <option value="nation">Nacional</option>
         </select>
         {{with fieldError $.Base $level}}<p class="error-campo" id="error-{{$level}}" role="alert">{{.}}</p>{{end}}
       </div>

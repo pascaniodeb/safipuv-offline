@@ -163,7 +163,7 @@ func TestWebReportMatchesCLIReport(t *testing.T) {
 	}
 
 	// Y las etiquetas del reparto y la emergencia también.
-	for _, label := range []string{"DIEZMOS", "CONVENCIÓN", "ÚNICA SECTORIAL", "EVANGELISMO SECTORIAL", "Sector", "Distrito", "Región", "Nación", "Deducción especial", "Total que suma la nación"} {
+	for _, label := range []string{"DIEZMOS", "CONVENCIÓN", "ÚNICA SECTORIAL", "EVANGELISMO SECTORIAL", "Sector", "Distrito", "Región", "Nacional", "Deducción especial", "Total que suma el nivel nacional"} {
 		if !strings.Contains(html, label) {
 			t.Errorf("la página debía contener %q", label)
 		}

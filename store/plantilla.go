@@ -53,7 +53,7 @@ func (s *Store) ImportPlantilla(sheet *plantilla.Sheet, settings MonthSettings) 
 	}
 
 	if settings.ConventionLevel == engine.LevelSector || !settings.ConventionLevel.Valid() {
-		return errors.New("la convención va al distrito, la región o la nación")
+		return errors.New("la convención va al distrito, la región o el nivel nacional")
 	}
 
 	used, needsUSD, needsCOP := usedKeys(sheet)

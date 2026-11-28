@@ -64,7 +64,7 @@ func Distribute(key Key, total *big.Rat, rules Rules) ([]Part, error) {
 		return whole(LevelNation, string(key), total), nil
 	case Convencion:
 		if !rules.ConventionLevel.Valid() || rules.ConventionLevel == LevelSector {
-			return nil, fmt.Errorf("la convención va al distrito, la región o la nación; nivel recibido: %q", rules.ConventionLevel)
+			return nil, fmt.Errorf("la convención va al distrito, la región o el nivel nacional; nivel recibido: %q", rules.ConventionLevel)
 		}
 
 		return whole(rules.ConventionLevel, string(key), total), nil

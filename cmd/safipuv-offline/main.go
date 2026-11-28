@@ -305,7 +305,7 @@ func printReport(out io.Writer, db *store.Store, month string) error {
 		fmt.Fprintf(out, "%-26s %16s %16s %16s\n", line.Label, engine.Format2(line.Owed), engine.Format2(line.Redirected), engine.Format2(line.Delivered))
 	}
 
-	fmt.Fprintf(out, "%-26s %16s %16s\n", "Total que suma la nación", "", engine.Format2(emergency.ToNation))
+	fmt.Fprintf(out, "%-26s %16s %16s\n", "Total que suma el nivel nacional", "", engine.Format2(emergency.ToNation))
 
 	return nil
 }
@@ -718,7 +718,7 @@ func suggest(out io.Writer, db *store.Store, month, currency string, post bool) 
 	fmt.Fprintf(out, "Envíos sugeridos de %s, en %s (el reparto se calcula en bolívares exactos).\n\n", month, unit)
 	fmt.Fprintf(out, "%-7s %-9s %-46s %16s %16s\n", "CUENTA", "DESTINO", "DESCRIPCIÓN", "BOLÍVARES", unit)
 
-	labels := map[engine.Level]string{engine.LevelDistrict: "Distrito", engine.LevelRegion: "Región", engine.LevelNation: "Nación"}
+	labels := map[engine.Level]string{engine.LevelDistrict: "Distrito", engine.LevelRegion: "Región", engine.LevelNation: "Nacional"}
 	total := new(big.Rat)
 
 	for _, item := range suggestions {

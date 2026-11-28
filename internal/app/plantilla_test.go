@@ -105,7 +105,7 @@ func TestMonthLabelAndLevelLabel(t *testing.T) {
 		t.Errorf("un mes inválido se devuelve tal cual: %q", got)
 	}
 
-	for level, want := range map[string]string{"sector": "Sector", "district": "Distrito", "region": "Región", "nation": "Nación"} {
+	for level, want := range map[string]string{"sector": "Sector", "district": "Distrito", "region": "Región", "nation": "Nacional"} {
 		if got := LevelLabel(level); got != want {
 			t.Errorf("LevelLabel(%s): %q", level, got)
 		}

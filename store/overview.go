@@ -15,9 +15,13 @@ type MonthOverview struct {
 	Convention engine.Level
 	FromBook   bool
 	Emergency  bool
-	VES        *big.Rat
-	USD        *big.Rat
-	COP        *big.Rat
+	// Pastors es cuántos pastores tiene el mes (no cuántas líneas de montos), y HasConvention dice si trae montos de
+	// convención: solo entonces el nivel de la convención importa.
+	Pastors       int
+	HasConvention bool
+	VES           *big.Rat
+	USD           *big.Rat
+	COP           *big.Rat
 }
 
 // MonthOverviews lista los meses guardados, del más reciente al más antiguo.
@@ -50,14 +54,22 @@ func (s *Store) MonthOverviews() ([]MonthOverview, error) {
 			VES:          new(big.Rat), USD: new(big.Rat), COP: new(big.Rat),
 		}
 
-		rows, err := s.db.Query("SELECT currency, amount FROM entries WHERE month = ?", summary.Month)
+		// Cuántos pastores tiene el mes: los de la lista de la plantilla o, en un mes del libro, los distintos que entregaron.
+		overview.Pastors = listed
+		if listed == 0 {
+			if err := s.db.QueryRow("SELECT COUNT(DISTINCT pastor) FROM entries WHERE month = ?", summary.Month).Scan(&overview.Pastors); err != nil {
+				return nil, err
+			}
+		}
+
+		rows, err := s.db.Query("SELECT key, currency, amount FROM entries WHERE month = ?", summary.Month)
 		if err != nil {
 			return nil, err
 		}
 
 		for rows.Next() {
-			var currency, text string
-			if err := rows.Scan(&currency, &text); err != nil {
+			var key, currency, text string
+			if err := rows.Scan(&key, &currency, &text); err != nil {
 				_ = rows.Close()
 
 				return nil, err
@@ -68,6 +80,10 @@ func (s *Store) MonthOverviews() ([]MonthOverview, error) {
 				_ = rows.Close()
 
 				return nil, fmt.Errorf("monto inválido en las ofrendas de %s: %w", summary.Month, err)
+			}
+
+			if engine.Key(key) == engine.Convencion && value.Sign() != 0 {
+				overview.HasConvention = true
 			}
 
 			switch currency {

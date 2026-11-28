@@ -311,3 +311,97 @@ func TestLasPantallasNoMencionanV4(t *testing.T) {
 		}
 	}
 }
+
+// uploadWith arma una plantilla del mes con tres pastores y los montos dados (celda → monto).
+func uploadWith(t *testing.T, month string, cells map[string]float64) []byte {
+	t.Helper()
+
+	data, err := plantilla.WriteTemplate(plantilla.TemplateOptions{Month: month, Rows: []plantilla.TemplateRow{
+		{Church: "A", Code: "C1", Cedula: "10133547", Kind: "Titular", Pastor: "ANA"},
+		{Church: "A", Code: "C1", Cedula: "21551267", Kind: "Adjunto", Pastor: "JUAN"},
+		{Church: "B", Code: "C2", Cedula: "30111222", Kind: "Titular", Pastor: "LUIS"},
+	}})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	file, err := excelize.OpenReader(bytes.NewReader(data))
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	for cell, value := range cells {
+		_ = file.SetCellValue("REPORTES", cell, value)
+	}
+
+	var out bytes.Buffer
+	if err := file.Write(&out); err != nil {
+		t.Fatal(err)
+	}
+
+	return out.Bytes()
+}
+
+func TestElInicioDiceCuantosPastoresYLaConvencionSoloSiHay(t *testing.T) {
+	_, ts := newServer(t, openEmptyDB(t))
+	client := newClient(t)
+	login(t, client, ts)
+
+	if !strings.Contains(body(t, get(t, client, ts.URL+"/importar")), "No hay convención este mes") {
+		t.Error("Importar debía permitir dejar la convención sin elegir")
+	}
+
+	// Enero: 3 pastores, 5 líneas de montos y sin convención. No se pide el nivel.
+	csrf := csrfOf(t, client, ts, "/importar")
+	resp := multipartPost(t, client, ts, "/importar", map[string]string{"csrf": csrf, "usd": "390.58", "cop": "9.41", "convencion": ""},
+		"archivo", "enero.xlsx", uploadWith(t, "2026-01", map[string]float64{"M3": 100000, "K3": 500, "N3": 2, "M4": 40000, "M5": 70000}))
+	_ = resp.Body.Close()
+
+	if resp.StatusCode != http.StatusSeeOther || resp.Header.Get("Location") != "/meses/2026-01" {
+		t.Fatalf("enero debía importarse sin pedir convención: %d %s", resp.StatusCode, resp.Header.Get("Location"))
+	}
+
+	home := body(t, get(t, client, ts.URL+"/"))
+	if !strings.Contains(home, "3 pastores") || strings.Contains(home, "5 pastores") {
+		t.Errorf("el inicio debía decir 3 pastores (no las 5 líneas de montos):\n%s", home)
+	}
+
+	if strings.Contains(home, "Convención:") {
+		t.Error("un mes sin montos de convención no debía mostrar su nivel")
+	}
+
+	if strings.Contains(body(t, get(t, client, ts.URL+"/meses/2026-01")), "Convención del mes") {
+		t.Error("un mes sin montos de convención no debía ofrecer elegir su nivel")
+	}
+
+	// Febrero trae convención: sin nivel se pide con su error junto al campo; con nivel se importa y se muestra.
+	february := uploadWith(t, "2026-02", map[string]float64{"M3": 100000, "V3": 30000})
+	csrf = csrfOf(t, client, ts, "/importar")
+	resp = multipartPost(t, client, ts, "/importar", map[string]string{"csrf": csrf, "usd": "390.58", "cop": "9.41", "convencion": ""}, "archivo", "febrero.xlsx", february)
+	_ = resp.Body.Close()
+
+	if page := body(t, get(t, client, ts.URL+"/importar")); !strings.Contains(page, "Revise este campo") {
+		t.Errorf("sin nivel y con convención debía marcarse el campo:\n%s", page)
+	}
+
+	csrf = csrfOf(t, client, ts, "/importar")
+	resp = multipartPost(t, client, ts, "/importar", map[string]string{"csrf": csrf, "usd": "390.58", "cop": "9.41", "convencion": "nation"}, "archivo", "febrero.xlsx", february)
+	_ = resp.Body.Close()
+
+	if resp.StatusCode != http.StatusSeeOther || resp.Header.Get("Location") != "/meses/2026-02" {
+		t.Fatalf("febrero con nivel debía importarse: %d %s", resp.StatusCode, resp.Header.Get("Location"))
+	}
+
+	home = body(t, get(t, client, ts.URL+"/"))
+	if !strings.Contains(home, "Convención: Nacional") {
+		t.Errorf("el nivel debía decir Nacional y no Nación:\n%s", home)
+	}
+
+	if strings.Contains(home, "Nación") {
+		t.Error("el programa ya no debe decir «Nación» para el nivel")
+	}
+
+	if !strings.Contains(body(t, get(t, client, ts.URL+"/meses/2026-02")), "Convención del mes") {
+		t.Error("un mes con convención debía ofrecer elegir su nivel")
+	}
+}
