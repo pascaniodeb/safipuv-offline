@@ -4,10 +4,41 @@
   <a class="boton" href="/">Inicio</a>
 </div>
 {{template "month-tabs" .}}
-<p class="sub">{{.View.Pastors}} pastores · todo en bolívares; dólares y pesos con las tasas del mes</p>
+<p class="sub">{{.View.Pastors}} pastores. Tasas del mes: {{ve .View.RateUSD}} Bs por dólar y {{ve .View.RateCOP}} pesos por bolívar.</p>
 
 <section class="panel">
-  <h2>Ofrendas</h2>
+  <h2>Lo recibido en cada divisa</h2>
+  <p class="sub">Lo que entregaron los pastores, en la moneda en que lo entregaron y sin convertir. Con estas cifras se cuadra contra la planilla, el efectivo y los depósitos.</p>
+  <div class="tabla-wrap">
+    <table class="tabla">
+      <thead>
+        <tr><th scope="col">Ofrenda</th><th scope="col" class="num">Bolívares</th><th scope="col" class="num">Dólares</th><th scope="col" class="num">Pesos</th></tr>
+      </thead>
+      <tbody>
+        {{range .View.Received}}
+        <tr>
+          <th scope="row" data-label="Ofrenda">{{.Label}}</th>
+          <td class="num" data-label="Bolívares">{{monto "VES" .Amount.VES}}</td>
+          <td class="num" data-label="Dólares">{{monto "USD" .Amount.USD}}</td>
+          <td class="num" data-label="Pesos">{{monto "COP" .Amount.COP}}</td>
+        </tr>
+        {{end}}
+      </tbody>
+      <tfoot>
+        <tr>
+          <th scope="row" data-label="Ofrenda">Total recibido</th>
+          <td class="num" data-label="Bolívares">{{monto "VES" .View.ReceivedTotal.VES}}</td>
+          <td class="num" data-label="Dólares">{{monto "USD" .View.ReceivedTotal.USD}}</td>
+          <td class="num" data-label="Pesos">{{monto "COP" .View.ReceivedTotal.COP}}</td>
+        </tr>
+      </tfoot>
+    </table>
+  </div>
+</section>
+
+<section class="panel">
+  <h2>Ofrendas convertidas</h2>
+  <p class="sub">Cada ofrenda completa expresada en las tres monedas con las tasas del mes. No es lo recibido en cada divisa: eso está arriba.</p>
   <div class="tabla-wrap">
     <table class="tabla">
       <thead>

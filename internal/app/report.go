@@ -4,6 +4,7 @@ import (
 	"errors"
 	"math/big"
 
+	"github.com/pascaniodeb/safipuv-offline/accounting"
 	"github.com/pascaniodeb/safipuv-offline/engine"
 	"github.com/pascaniodeb/safipuv-offline/store"
 )
@@ -52,6 +53,13 @@ type ReportView struct {
 	Total      OfferingRow
 	Levels     []LevelRow
 	Emergency  *EmergencyView
+
+	// Received es lo que entregaron los pastores, ofrenda por ofrenda, en la moneda original y sin convertir; ReceivedTotal
+	// suma cada moneda. RateUSD (bolívares por dólar) y RateCOP (pesos por bolívar) son las tasas con que se convierte lo demás.
+	Received      []store.ReceivedLine
+	ReceivedTotal accounting.Balance
+	RateUSD       *big.Rat
+	RateCOP       *big.Rat
 }
 
 // Report calcula el reporte de un mes guardado.
@@ -63,7 +71,12 @@ func Report(db *store.Store, month string) (*ReportView, error) {
 
 	rates := report.Config.Rates
 
-	view := &ReportView{Month: month, Pastors: len(report.Rows), Convention: report.Config.Rules.ConventionLevel}
+	view := &ReportView{Month: month, Pastors: len(report.Rows), Convention: report.Config.Rules.ConventionLevel, RateUSD: rates.USD, RateCOP: rates.COP}
+
+	view.Received, view.ReceivedTotal, err = db.Received(month)
+	if err != nil {
+		return nil, err
+	}
 
 	for _, key := range report.Keys {
 		total := report.Totals[key]

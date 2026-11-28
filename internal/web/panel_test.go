@@ -7,6 +7,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/pascaniodeb/safipuv-offline/engine"
 	"github.com/pascaniodeb/safipuv-offline/internal/app"
 	"github.com/pascaniodeb/safipuv-offline/store"
 )
@@ -147,3 +148,30 @@ func TestCompactoDelEje(t *testing.T) {
 }
 
 func ratOf(n int64) *big.Rat { return big.NewRat(n, 1) }
+
+// La pantalla del reporte muestra lo recibido en cada divisa (sin convertir) y las tasas, además de lo convertido.
+func TestElReporteMuestraLoRecibidoEnCadaDivisaYLasTasas(t *testing.T) {
+	db := seedDB(t)
+	_, ts := newServer(t, db)
+	client := newClient(t)
+	login(t, client, ts)
+
+	lines, total, err := db.Received("2026-11")
+	if err != nil || len(lines) == 0 {
+		t.Fatalf("seedDB debía tener entregas en 2026-11: %v", err)
+	}
+
+	page := body(t, get(t, client, ts.URL+"/meses/2026-11"))
+	for _, want := range []string{"Lo recibido en cada divisa", "sin convertir", "Total recibido", "Ofrendas convertidas", "Tasas del mes:", "Bs por dólar", "pesos por bolívar"} {
+		if !strings.Contains(page, want) {
+			t.Errorf("el reporte debía contener %q", want)
+		}
+	}
+
+	// Cada total recibido aparece tal cual, en el formato de la pantalla.
+	for _, value := range []*big.Rat{total.VES, total.USD, total.COP} {
+		if value.Sign() != 0 && !strings.Contains(page, engine.FormatVE(value)) {
+			t.Errorf("faltó el total recibido %s en la pantalla", engine.FormatVE(value))
+		}
+	}
+}
