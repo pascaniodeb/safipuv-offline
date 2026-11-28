@@ -56,7 +56,9 @@ type ReportView struct {
 
 	// Received es lo que entregaron los pastores, ofrenda por ofrenda, en la moneda original y sin convertir; ReceivedTotal
 	// suma cada moneda. RateUSD (bolívares por dólar) y RateCOP (pesos por bolívar) son las tasas con que se convierte lo demás.
-	Received      []store.ReceivedLine
+	Received []store.ReceivedLine
+	// Shares es el reparto por nivel, ofrenda por ofrenda y moneda por moneda (sin convertir), como la hoja del tesorero.
+	Shares        []LevelShare
 	HasConvention bool // el mes trae montos de convención: solo entonces se elige y se muestra su nivel
 	ReceivedTotal accounting.Balance
 	RateUSD       *big.Rat
@@ -83,6 +85,11 @@ func Report(db *store.Store, month string) (*ReportView, error) {
 		if line.Key == engine.Convencion {
 			view.HasConvention = true
 		}
+	}
+
+	view.Shares, err = Shares(view.Received, report.Config.Rules)
+	if err != nil {
+		return nil, err
 	}
 
 	for _, key := range report.Keys {

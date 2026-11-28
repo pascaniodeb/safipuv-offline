@@ -672,3 +672,4 @@ a.acceso-principal:hover { background: var(--acento-hover); border-color: var(--
 .racha-no { background: var(--superficie); color: var(--etiqueta); }
 /* En pantallas angostas las barras no se leen: quedan las tarjetas de cifras y la tabla de datos. */
 @media (max-width: 36rem) { .panel-grafica { display: none; } }
+.nivel-titulo { font-size: 0.875rem; margin: 0.875rem 0 0.375rem; color: var(--primario); }

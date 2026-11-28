@@ -67,7 +67,43 @@
 </section>
 
 <section class="panel">
-  <h2>Reparto</h2>
+  <h2>Reparto por nivel y por moneda</h2>
+  <p class="sub">Los mismos porcentajes aplicados a cada moneda tal como se recibió, sin convertir. Qué moneda se usa para pagar cada deducción lo decide usted al enviar.</p>
+  {{range .View.Shares}}
+  <h3 class="nivel-titulo">{{.Title}}</h3>
+  <div class="tabla-wrap">
+    <table class="tabla">
+      <thead>
+        <tr><th scope="col">Ofrenda</th><th scope="col" class="num">Bolívares</th><th scope="col" class="num">Dólares</th><th scope="col" class="num">Pesos</th></tr>
+      </thead>
+      <tbody>
+        {{range .Lines}}
+        <tr>
+          <th scope="row" data-label="Ofrenda">{{.Label}}</th>
+          <td class="num" data-label="Bolívares">{{monto "VES" .Amount.VES}}</td>
+          <td class="num" data-label="Dólares">{{monto "USD" .Amount.USD}}</td>
+          <td class="num" data-label="Pesos">{{monto "COP" .Amount.COP}}</td>
+        </tr>
+        {{else}}
+        <tr><td colspan="4">Este mes no hay montos para este nivel.</td></tr>
+        {{end}}
+      </tbody>
+      <tfoot>
+        <tr>
+          <th scope="row" data-label="Ofrenda">Total deducciones</th>
+          <td class="num" data-label="Bolívares">{{monto "VES" .Total.VES}}</td>
+          <td class="num" data-label="Dólares">{{monto "USD" .Total.USD}}</td>
+          <td class="num" data-label="Pesos">{{monto "COP" .Total.COP}}</td>
+        </tr>
+      </tfoot>
+    </table>
+  </div>
+  {{end}}
+</section>
+
+<section class="panel">
+  <h2>Reparto en bolívares equivalentes</h2>
+  <p class="sub">Todo convertido a bolívares con las tasas del mes: sirve para comparar niveles entre sí.</p>
   <div class="tabla-wrap">
     <table class="tabla">
       <thead>
