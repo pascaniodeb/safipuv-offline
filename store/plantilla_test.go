@@ -160,3 +160,37 @@ func TestImportPlantillaIsRepeatableAndDoesNotTouchTheBook(t *testing.T) {
 		t.Errorf("enero debía seguir intacto: %v", err)
 	}
 }
+
+func TestRosterDevuelveLosPastoresDelUltimoMesCargado(t *testing.T) {
+	db, err := Open(":memory:")
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	defer func() { _ = db.Close() }()
+
+	if roster, month, err := db.Roster(); err != nil || len(roster) != 0 || month != "" {
+		t.Fatalf("sin plantillas no hay lista: %v %q %v", roster, month, err)
+	}
+
+	for _, month := range []string{"2026-10", "2026-11"} {
+		if _, err := db.db.Exec("INSERT INTO months(month) VALUES (?)", month); err != nil {
+			t.Fatal(err)
+		}
+	}
+
+	insert := func(month, cedula, pastor string, position int) {
+		if _, err := db.db.Exec("INSERT INTO report_rows(month, cedula, position, church, church_code, kind, pastor, method, bank, reference, paid_on) VALUES (?, ?, ?, 'TEMPLO', 'C1', 'Titular', ?, '', '', '', '')", month, cedula, position, pastor); err != nil {
+			t.Fatal(err)
+		}
+	}
+
+	insert("2026-10", "111111", "VIEJO", 1)
+	insert("2026-11", "222222", "SEGUNDO", 2)
+	insert("2026-11", "333333", "PRIMERO", 1)
+
+	roster, month, err := db.Roster()
+	if err != nil || month != "2026-11" || len(roster) != 2 || roster[0].Pastor != "PRIMERO" || roster[1].Cedula != "222222" {
+		t.Fatalf("la lista debía ser la de 2026-11 en su orden: %+v %q %v", roster, month, err)
+	}
+}

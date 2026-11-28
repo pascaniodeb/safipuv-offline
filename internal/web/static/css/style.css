@@ -635,3 +635,5 @@ a.acceso-principal:hover { background: var(--acento-hover); border-color: var(--
 .chip-mes-especial { border-color: var(--acento); box-shadow: inset 0 -2px 0 var(--acento); }
 
 .notas-version { white-space: pre-wrap; margin: 0 0 0.75rem; padding: 0.5rem 0.75rem; background: var(--fondo); border: 1px solid var(--borde); border-radius: 0.5rem; max-height: 10rem; overflow-y: auto; }
+
+.error-lista { white-space: pre-line; }

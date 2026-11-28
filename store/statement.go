@@ -64,30 +64,35 @@ func isPostable(code string) bool {
 // ErrDateOutsideMonth se devuelve cuando la fecha de un asiento no cae en el mes en que se asienta.
 var ErrDateOutsideMonth = errors.New("la fecha del asiento no está en su mes")
 
-// PostEntry registra un asiento del mes. Solo cuentas del plan de sector de v4, nunca la apertura, sin montos
-// negativos y nunca en un mes del libro (su contabilidad se escribió allá y no se reconstruye). Si trae fecha, debe
-// ser una fecha real dentro del mes.
-func (s *Store) PostEntry(posting Posting) (int64, error) {
+// cleanPosting es un asiento ya validado y normalizado, listo para guardarse.
+type cleanPosting struct {
+	month, code, concept, reference string
+	date                            any
+	amount                          accounting.Balance
+}
+
+// checkPosting valida un asiento con todas las reglas del almacén y lo deja normalizado. No escribe nada.
+func (s *Store) checkPosting(posting Posting) (cleanPosting, error) {
 	code := strings.ToUpper(strings.TrimSpace(posting.Code))
 	if !isPostable(code) {
-		return 0, fmt.Errorf("la cuenta %q no se puede asentar: use una del plan de v4 (I-101 a I-112 o E-121 a E-142)", code)
+		return cleanPosting{}, fmt.Errorf("la cuenta %q no se puede asentar: use una del plan de v4 (I-101 a I-112 o E-121 a E-142)", code)
 	}
 
 	amount := posting.Amount
 
 	for _, value := range []*big.Rat{amount.VES, amount.USD, amount.COP} {
 		if value != nil && value.Sign() < 0 {
-			return 0, errors.New("un asiento no lleva montos negativos")
+			return cleanPosting{}, errors.New("un asiento no lleva montos negativos")
 		}
 	}
 
 	amount = accounting.NewBalance(amount.VES, amount.USD, amount.COP)
 	if amount.VES.Sign() == 0 && amount.USD.Sign() == 0 && amount.COP.Sign() == 0 {
-		return 0, errors.New("el asiento no trae ningún monto")
+		return cleanPosting{}, errors.New("el asiento no trae ningún monto")
 	}
 
 	if err := checkCents(amount, "un asiento"); err != nil {
-		return 0, err
+		return cleanPosting{}, err
 	}
 
 	date := strings.TrimSpace(posting.Date)
@@ -96,11 +101,11 @@ func (s *Store) PostEntry(posting Posting) (int64, error) {
 
 	if date != "" {
 		if _, err := time.Parse("2006-01-02", date); err != nil {
-			return 0, fmt.Errorf("la fecha debe ser AAAA-MM-DD y real: %q", date)
+			return cleanPosting{}, fmt.Errorf("la fecha debe ser AAAA-MM-DD y real: %q", date)
 		}
 
 		if !strings.HasPrefix(date, posting.Month+"-") {
-			return 0, fmt.Errorf("%w: %s no es de %s", ErrDateOutsideMonth, date, posting.Month)
+			return cleanPosting{}, fmt.Errorf("%w: %s no es de %s", ErrDateOutsideMonth, date, posting.Month)
 		}
 
 		posted = date
@@ -108,27 +113,105 @@ func (s *Store) PostEntry(posting Posting) (int64, error) {
 
 	var exists int
 	if err := s.db.QueryRow("SELECT COUNT(*) FROM months WHERE month = ?", posting.Month).Scan(&exists); err != nil {
-		return 0, err
+		return cleanPosting{}, err
 	}
 
 	if exists == 0 {
-		return 0, fmt.Errorf("%w: %s", ErrNoMonth, posting.Month)
+		return cleanPosting{}, fmt.Errorf("%w: %s", ErrNoMonth, posting.Month)
 	}
 
 	if book, err := s.fromBook(posting.Month); err != nil {
-		return 0, err
+		return cleanPosting{}, err
 	} else if book {
-		return 0, fmt.Errorf("%w: %s", ErrBookMonth, posting.Month)
+		return cleanPosting{}, fmt.Errorf("%w: %s", ErrBookMonth, posting.Month)
 	}
 
-	result, err := s.db.Exec("INSERT INTO postings(month, posted_on, code, concept, reference, ves, usd, cop, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
-		posting.Month, posted, code, oneLine(posting.Concept), oneLine(posting.Reference),
-		decimal(amount.VES), decimal(amount.USD), decimal(amount.COP), time.Now().UTC().Format(time.RFC3339))
+	return cleanPosting{month: posting.Month, code: code, concept: oneLine(posting.Concept), reference: oneLine(posting.Reference), date: posted, amount: amount}, nil
+}
+
+const insertPosting = "INSERT INTO postings(month, posted_on, code, concept, reference, ves, usd, cop, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)"
+
+func (c cleanPosting) args() []any {
+	return []any{c.month, c.date, c.code, c.concept, c.reference, decimal(c.amount.VES), decimal(c.amount.USD), decimal(c.amount.COP), time.Now().UTC().Format(time.RFC3339)}
+}
+
+// PostEntry registra un asiento del mes. Solo cuentas del plan de sector de v4, nunca la apertura, sin montos
+// negativos y nunca en un mes del libro (su contabilidad se escribió allá y no se reconstruye). Si trae fecha, debe
+// ser una fecha real dentro del mes.
+func (s *Store) PostEntry(posting Posting) (int64, error) {
+	clean, err := s.checkPosting(posting)
+	if err != nil {
+		return 0, err
+	}
+
+	result, err := s.db.Exec(insertPosting, clean.args()...)
 	if err != nil {
 		return 0, err
 	}
 
 	return result.LastInsertId()
+}
+
+// PostingError dice cuál asiento de una carga falló (posición desde 0) y por qué.
+type PostingError struct {
+	Index int
+	Err   error
+}
+
+func (e *PostingError) Error() string { return e.Err.Error() }
+func (e *PostingError) Unwrap() error { return e.Err }
+
+// CheckEntries valida varios asientos con las mismas reglas de PostEntry, sin guardar nada, y devuelve el error de cada
+// uno que falla (por su posición desde 0). Sirve para decirle al tesorero todos los problemas de una carga a la vez.
+func (s *Store) CheckEntries(postings []Posting) map[int]error {
+	problems := map[int]error{}
+
+	for i, posting := range postings {
+		if _, err := s.checkPosting(posting); err != nil {
+			problems[i] = err
+		}
+	}
+
+	return problems
+}
+
+// PostEntries registra varios asientos todo o nada: si uno falla, ninguno se guarda y el error dice cuál.
+func (s *Store) PostEntries(postings []Posting) ([]int64, error) {
+	cleaned := make([]cleanPosting, len(postings))
+
+	for i, posting := range postings {
+		clean, err := s.checkPosting(posting)
+		if err != nil {
+			return nil, &PostingError{Index: i, Err: err}
+		}
+
+		cleaned[i] = clean
+	}
+
+	tx, err := s.db.Begin()
+	if err != nil {
+		return nil, err
+	}
+
+	defer func() { _ = tx.Rollback() }()
+
+	ids := make([]int64, 0, len(cleaned))
+
+	for i, clean := range cleaned {
+		result, err := tx.Exec(insertPosting, clean.args()...)
+		if err != nil {
+			return nil, &PostingError{Index: i, Err: err}
+		}
+
+		id, err := result.LastInsertId()
+		if err != nil {
+			return nil, err
+		}
+
+		ids = append(ids, id)
+	}
+
+	return ids, tx.Commit()
 }
 
 // Postings lista los asientos que el tesorero registró en un mes, en el orden en que los hizo.

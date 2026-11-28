@@ -1,6 +1,7 @@
 package store
 
 import (
+	"database/sql"
 	"errors"
 	"fmt"
 	"math/big"
@@ -240,4 +241,42 @@ func usedKeys(sheet *plantilla.Sheet) (used map[engine.Key]bool, needsUSD, needs
 	}
 
 	return used, needsUSD, needsCOP
+}
+
+// RosterRow es un pastor de la lista más reciente de la plantilla.
+type RosterRow struct {
+	Church, ChurchCode, Cedula, Kind, Pastor string
+}
+
+// Roster devuelve los pastores del último mes cargado con la plantilla, en su orden, y ese mes. Sirve para que la
+// plantilla del mes siguiente salga con los pastores ya escritos. Sin ninguno cargado, devuelve una lista vacía.
+func (s *Store) Roster() ([]RosterRow, string, error) {
+	var month sql.NullString
+	if err := s.db.QueryRow("SELECT MAX(month) FROM report_rows").Scan(&month); err != nil {
+		return nil, "", err
+	}
+
+	if !month.Valid {
+		return nil, "", nil
+	}
+
+	rows, err := s.db.Query("SELECT church, church_code, cedula, kind, pastor FROM report_rows WHERE month = ? ORDER BY position", month.String)
+	if err != nil {
+		return nil, "", err
+	}
+
+	defer func() { _ = rows.Close() }()
+
+	var roster []RosterRow
+
+	for rows.Next() {
+		var row RosterRow
+		if err := rows.Scan(&row.Church, &row.ChurchCode, &row.Cedula, &row.Kind, &row.Pastor); err != nil {
+			return nil, "", err
+		}
+
+		roster = append(roster, row)
+	}
+
+	return roster, month.String, rows.Err()
 }
