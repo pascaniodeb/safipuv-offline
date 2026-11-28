@@ -132,3 +132,19 @@ El ejecutable de SAFIPUV todavía no tiene una firma digital de una empresa reco
 Cuando el ejecutable esté firmado, ese aviso dejará de aparecer automáticamente.
 
 Mientras tanto, puede seguir verificando que el archivo es auténtico comparando su huella digital (SHA256) con la de `SHA256SUMS.txt`, como se indica en la sección 5.
+
+## Actualizar el programa (para el tesorero)
+
+1. Abra SAFIPUV y entre a **Actualizaciones** (en el tablero de inicio).
+2. Pulse **Buscar actualización**. El programa consulta GitHub; es la única vez que se conecta a internet, y solo si usted lo pide.
+3. Si hay una versión nueva, aparece con sus novedades. Pulse **Instalar ahora**.
+4. El programa guarda una copia de seguridad de sus datos, descarga la versión, comprueba su firma de seguridad, se cierra y se vuelve a abrir solo con la versión nueva. Sus datos, sus copias y sus datos de tesorero no se tocan.
+
+Si la comprobación de seguridad falla, no se instala nada y el programa sigue como estaba.
+
+## Publicar una versión (para el dueño)
+
+1. `make windows`: compila y numera la versión (`safipuv-NNN`).
+2. `NOTAS="Qué cambió" make release`: firma las huellas, comprueba la firma, sube el código y crea la Release en GitHub.
+
+La **llave de firma** está en `~/.safipuv-signing/release.key` (fuera del proyecto, permiso solo para el dueño). Quien la tenga puede publicar versiones que los programas aceptarán: guárdela como una contraseña y haga una copia en un lugar seguro. **Si se pierde, los programas ya instalados no podrán actualizarse solos** y habrá que reinstalarlos a mano. Nunca la suba a GitHub ni la comparta. La llave pública va dentro del programa (`internal/update/publickey.txt`).

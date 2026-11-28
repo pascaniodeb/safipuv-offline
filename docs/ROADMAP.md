@@ -231,3 +231,7 @@ Estos no son del programa: son datos que solo quien llevó el libro puede aclara
   su contabilidad (9.434.000): difieren en 6 de 10 meses. Parte puede ser fecha de pago contra mes contable.
 - Su hoja de control reconoce al pastor por las primeras 11 letras del nombre, sin mirar la iglesia: dos pastores con
   nombres parecidos se sumarían.
+
+## Actualización desde la interfaz
+
+Hecha. Pantalla **Actualizaciones**: busca la última Release pública de GitHub (solo al pulsar), descarga el `.zip`, comprueba la firma ed25519 de `SHA256SUMS.txt` y las huellas del zip y del ejecutable, guarda una copia de seguridad, reemplaza el `.exe` (el anterior queda como `.old` y se borra al arrancar) y reabre el programa. No instala versiones iguales, anteriores ni de desarrollo; solo acepta direcciones `https` de GitHub; el zip solo puede traer `safipuv.exe`. El dueño publica con `make release`. Primera versión con esta función: la 006; las anteriores se actualizan a mano una vez.
