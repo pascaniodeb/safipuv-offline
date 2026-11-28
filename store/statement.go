@@ -75,7 +75,7 @@ type cleanPosting struct {
 func (s *Store) checkPosting(posting Posting) (cleanPosting, error) {
 	code := strings.ToUpper(strings.TrimSpace(posting.Code))
 	if !isPostable(code) {
-		return cleanPosting{}, fmt.Errorf("la cuenta %q no se puede asentar: use una del plan de v4 (I-101 a I-112 o E-121 a E-142)", code)
+		return cleanPosting{}, fmt.Errorf("la cuenta %q no se puede asentar: use una del plan de cuentas (I-101 a I-112 o E-121 a E-142)", code)
 	}
 
 	amount := posting.Amount

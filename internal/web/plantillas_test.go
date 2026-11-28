@@ -1,10 +1,12 @@
 package web
 
 import (
+	"bytes"
 	"io"
 	"net/http"
 	"os"
 	"path/filepath"
+	"regexp"
 	"strings"
 	"testing"
 
@@ -219,5 +221,93 @@ func TestImportarAsientosDesdeLaPantalla(t *testing.T) {
 	page = body(t, get(t, client, ts.URL+"/meses/2026-10/asientos"))
 	if !strings.Contains(page, "viene del libro del tesorero") {
 		t.Errorf("debía explicar que el mes vino del libro:\n%s", page)
+	}
+}
+
+func fourOfferingsUpload(t *testing.T) []byte {
+	t.Helper()
+
+	data, err := plantilla.WriteTemplate(plantilla.TemplateOptions{Month: "2026-12", Rows: []plantilla.TemplateRow{
+		{Church: "A", Code: "C1", Cedula: "10133547", Kind: "Titular", Pastor: "ANA"},
+	}})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	file, err := excelize.OpenReader(bytes.NewReader(data))
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	_ = file.SetCellValue("REPORTES", "AQ3", 45000) // cuarta ofrenda, pesos
+
+	var out bytes.Buffer
+	if err := file.Write(&out); err != nil {
+		t.Fatal(err)
+	}
+
+	return out.Bytes()
+}
+
+func TestImportarMuestraCuatroOfrendasConDescripcionYNivel(t *testing.T) {
+	_, ts := newServer(t, seedDB(t))
+	client := newClient(t)
+	login(t, client, ts)
+
+	page := body(t, get(t, client, ts.URL+"/importar"))
+	for _, want := range []string{"Descripción de la ofrenda 1", "Descripción de la ofrenda 4", `name="nombre4"`, `name="nivel4"`, "Por ejemplo, Ofrenda regional", "safipuv.org", "Descargar plantilla de reportes"} {
+		if !strings.Contains(page, want) {
+			t.Errorf("Importar debía contener %q", want)
+		}
+	}
+
+	csrf := csrfOf(t, client, ts, "/importar")
+	resp := multipartPost(t, client, ts, "/importar", map[string]string{
+		"csrf": csrf, "mes": "2026-12", "usd": "900", "cop": "4", "convencion": "nation",
+		"nombre4": "Ofrenda de la convención regional", "nivel4": "region",
+	}, "archivo", "reporte.xlsx", fourOfferingsUpload(t))
+	_ = resp.Body.Close()
+
+	if resp.StatusCode != http.StatusSeeOther || resp.Header.Get("Location") != "/meses/2026-12" {
+		t.Fatalf("debía importar y llevar al mes: %d %s", resp.StatusCode, resp.Header.Get("Location"))
+	}
+
+	// La descripción escrita en el formulario queda como nombre de la cuarta ofrenda.
+	page = body(t, get(t, client, ts.URL+"/meses/2026-12"))
+	if !strings.Contains(strings.ToUpper(page), "OFRENDA DE LA CONVENCIÓN REGIONAL") {
+		t.Errorf("el reporte del mes debía mostrar la descripción de la cuarta ofrenda:\n%s", page)
+	}
+
+	// Un nombre demasiado largo se rechaza con su error junto al campo.
+	csrf = csrfOf(t, client, ts, "/importar")
+	resp = multipartPost(t, client, ts, "/importar", map[string]string{
+		"csrf": csrf, "mes": "2027-01", "usd": "900", "cop": "4", "convencion": "nation",
+		"nombre4": strings.Repeat("B", 61), "nivel4": "region",
+	}, "archivo", "reporte.xlsx", fourOfferingsUpload(t))
+	_ = resp.Body.Close()
+
+	page = body(t, get(t, client, ts.URL+"/importar"))
+	if !strings.Contains(page, "hasta 60 caracteres") {
+		t.Errorf("el nombre largo debía mostrar su error junto al campo:\n%s", page)
+	}
+}
+
+// Lo que ve el usuario habla de safipuv.org, no de v4: nombre interno que no debe aparecer en las pantallas.
+func TestLasPantallasNoMencionanV4(t *testing.T) {
+	db := panelDB(t)
+	_, ts := newServer(t, db)
+	client := newClient(t)
+	login(t, client, ts)
+
+	svg := regexp.MustCompile(`(?s)<svg.*?</svg>`)
+	v4 := regexp.MustCompile(`(?i)\bv4\b`)
+
+	for _, path := range []string{"/", "/importar", "/panel", "/pastores", "/fondos", "/unica", "/copias", "/cadena", "/deduccion-especial", "/actualizaciones", "/identidad",
+		"/meses/2026-11", "/meses/2026-11/contabilidad", "/meses/2026-11/asientos", "/meses/2026-11/envios", "/meses/2026-11/matriz"} {
+		page := svg.ReplaceAllString(body(t, get(t, client, ts.URL+path)), "")
+		if found := v4.FindString(page); found != "" {
+			index := v4.FindStringIndex(page)[0]
+			t.Errorf("%s menciona %q: …%s…", path, found, page[max(index-60, 0):min(index+60, len(page))])
+		}
 	}
 }

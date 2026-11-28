@@ -175,7 +175,8 @@ type revocarEmergenciaData struct {
 }
 
 type importarData struct {
-	Base baseData
+	Base  baseData
+	Slots []int // las casillas de ofrenda temporal: 1 a 4
 }
 
 type fondosData struct {

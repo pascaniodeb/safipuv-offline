@@ -97,11 +97,12 @@ func run(args []string, out io.Writer) error {
 	dbPath := flags.String("db", "", "archivo de datos SQLite")
 	month := flags.String("month", "", "mes AAAA-MM")
 	year := flags.Int("year", 0, "año (del libro, si no lo trae; o el de la consulta)")
-	file := flags.String("file", "", "plantilla de importación de reportes de v4")
+	file := flags.String("file", "", "plantilla de importación de reportes")
 	usd := flags.String("usd", "", "bolívares por dólar (si no, la de la plantilla)")
 	cop := flags.String("cop", "", "pesos por bolívar (si no, la de la plantilla)")
 	convention := flags.String("convention", "nation", "nivel de la convención: district, region o nation")
 	levels := flags.String("levels", "", "nivel de cada colecta temporal, por casilla: 1=sector,2=region")
+	names := flags.String("names", "", "descripción de cada colecta temporal, por casilla y separadas por punto y coma: \"1=Ofrenda regional;2=Evangelismo\"")
 	conventions := flags.String("conventions", "", "nivel de la convención por mes: 2026-06=region,2026-07=nation")
 	from := flags.String("from", "", "primer mes de la emergencia")
 	to := flags.String("to", "", "último mes de la emergencia")
@@ -109,7 +110,7 @@ func run(args []string, out io.Writer) error {
 	on := flags.String("on", "", "niveles que alcanza la emergencia: sector,district,region")
 	reason := flags.String("reason", "", "motivo (entre 10 y 255 caracteres)")
 	id := flags.Int64("id", 0, "número de la emergencia o del asiento")
-	code := flags.String("code", "", "cuenta de v4, por ejemplo E-121")
+	code := flags.String("code", "", "cuenta del plan de cuentas, por ejemplo E-121")
 	ref := flags.String("ref", "", "referencia del asiento (número de comprobante o de transferencia)")
 	date := flags.String("date", "", "fecha del asiento, AAAA-MM-DD, dentro de su mes")
 	concept := flags.String("concept", "", "concepto del asiento")
@@ -158,7 +159,7 @@ func run(args []string, out io.Writer) error {
 			return errors.New("falta -file\n" + usage)
 		}
 
-		return importPlantilla(out, db, app.PlantillaOptions{File: *file, Month: *month, USD: *usd, COP: *cop, Convention: *convention, Levels: *levels})
+		return importPlantilla(out, db, app.PlantillaOptions{File: *file, Month: *month, USD: *usd, COP: *cop, Convention: *convention, Levels: *levels, Names: parseNames(*names)})
 	case "serve":
 		return serve(out, db, filepath.Dir(*dbPath), *port, *noBrowser)
 	case "set-month":
@@ -746,4 +747,20 @@ func suggest(out io.Writer, db *store.Store, month, currency string, post bool) 
 	fmt.Fprintf(out, "\n%d asientos registrados (del %d al %d). Quítelos con unpost si se equivocó.\n", len(ids), ids[0], ids[len(ids)-1])
 
 	return nil
+}
+
+// parseNames lee «1=Ofrenda regional;2=Evangelismo» como casilla → descripción; lo que no se entiende se ignora.
+func parseNames(text string) map[int]string {
+	names := map[int]string{}
+
+	for _, pair := range strings.Split(text, ";") {
+		slot, name, ok := strings.Cut(pair, "=")
+		number, err := strconv.Atoi(strings.TrimSpace(slot))
+
+		if ok && err == nil && number > 0 && strings.TrimSpace(name) != "" {
+			names[number] = strings.TrimSpace(name)
+		}
+	}
+
+	return names
 }

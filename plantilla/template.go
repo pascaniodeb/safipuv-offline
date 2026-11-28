@@ -22,7 +22,7 @@ type TemplateOptions struct {
 
 var (
 	identityHeadings = []string{"N°", "IGLESIA", "CÓDIGO", "CÉDULA", "TIPO", "PASTOR", "FORMA DE PAGO", "BANCO", "REFERENCIA", "FECHA DE PAGO"}
-	templateGroups   = append(append([]string{}, expectedGroups...), "OFRENDA 1", "OFRENDA 2", "OFRENDA 3")
+	templateGroups   = append(append([]string{}, expectedGroups...), "OFRENDA 1", "OFRENDA 2", "OFRENDA 3", "OFRENDA 4")
 	identityWidths   = []float64{5, 30, 14, 13, 11, 34, 19, 28, 16, 14}
 	paymentChoices   = []string{"EFECTIVO", "TRANSFERENCIA", "PAGO MÓVIL"}
 
@@ -37,7 +37,7 @@ var (
 	}
 )
 
-// WriteTemplate escribe la plantilla de importación de reportes con el mismo formato que la de SAFIPUV v4: tres hojas
+// WriteTemplate escribe la plantilla de importación de reportes (la misma de safipuv.org, con una casilla temporal más): tres hojas
 // (REPORTES, INSTRUCCIONES y LISTAS), una fila por pastor, tres columnas (VES, USD y COP) bajo cada ofrenda y los
 // totales como fórmulas. Lo que escribe es exactamente lo que Read espera.
 func WriteTemplate(options TemplateOptions) ([]byte, error) {
@@ -186,7 +186,7 @@ func writeInstructions(file *excelize.File, options TemplateOptions, put func(sh
 		fmt.Sprintf("Una fila por pastor, para los reportes de %s. Las celdas grises (N°, IGLESIA, CÓDIGO, CÉDULA, TIPO y PASTOR) no se cambian: así el sistema reconoce al pastor.", month),
 		"Escriba los montos del mes bajo cada ofrenda, en la moneda en que se recibieron: VES (bolívares), USD (dólares) o COP (pesos). Las filas sin montos se ignoran.",
 		"CONVENCIÓN es una sola columna: al importar se elige si es la convención nacional, regional o distrital.",
-		"OFRENDA 1, OFRENDA 2 y OFRENDA 3 son para colectas temporales (por ejemplo, una planta eléctrica): escriba su nombre en el encabezado o póngale nombre y nivel al importar. Sin montos, se ignoran.",
+		"OFRENDA 1, OFRENDA 2, OFRENDA 3 y OFRENDA 4 son para colectas temporales (por ejemplo, la ofrenda regional o una planta eléctrica): escriba su nombre en el encabezado o descríbala y elija su nivel al importar. Sin montos, se ignoran.",
 		"Con montos, indique cómo llegó el dinero en FORMA DE PAGO (EFECTIVO, TRANSFERENCIA o PAGO MÓVIL). Una forma de pago por fila: vale para todos sus montos. Sin indicarla, se usa la que elija al importar.",
 		"Transferencia y pago móvil piden además BANCO (elíjalo de la lista), REFERENCIA y FECHA DE PAGO.",
 		"Las columnas TOTAL y la fila TOTAL se calculan solas.",

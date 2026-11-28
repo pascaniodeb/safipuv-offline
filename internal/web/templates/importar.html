@@ -3,9 +3,9 @@
   <h1>Importar un mes</h1>
   <a class="boton" href="/">Inicio</a>
 </div>
-<p class="sub">Suba la plantilla de importación de reportes de v4 (<code>.xlsx</code>) ya llena del mes.</p>
+<p class="sub">Suba la plantilla de reportes (<code>.xlsx</code>) ya llena del mes. Puede descargarla aquí o en safipuv.org.</p>
 
-<p><a class="boton" href="/plantillas/reportes.xlsx">Descargar plantilla de reportes</a> <span class="ayuda">La misma de v4, con los pastores de su último mes ya escritos.</span></p>
+<p><a class="boton" href="/plantillas/reportes.xlsx">Descargar plantilla de reportes</a> <span class="ayuda">Trae los pastores de su último mes ya escritos.</span></p>
 
 <form method="post" action="/importar" enctype="multipart/form-data" class="panel formulario" id="form-importar">
   <input type="hidden" name="csrf" value="{{.Base.CSRF}}">
@@ -50,42 +50,30 @@
   </div>
 
   <fieldset class="campo campo-ancho">
-    <legend>Nivel de las ofrendas temporales, si las usa</legend>
-    <div class="rejilla-form">
-    <div class="campo">
-      <label for="nivel1">Ofrenda 1</label>
-      <select id="nivel1" name="nivel1" aria-invalid="{{if fieldError .Base "nivel1"}}true{{else}}false{{end}}" aria-describedby="{{if fieldError .Base "nivel1"}}error-nivel1{{end}}">
-        <option value="">Sin asignar</option>
-        <option value="sector">Sector</option>
-        <option value="district">Distrito</option>
-        <option value="region">Región</option>
-        <option value="nation">Nación</option>
-      </select>
-      {{with fieldError .Base "nivel1"}}<p class="error-campo" id="error-nivel1" role="alert">{{.}}</p>{{end}}
+    <legend>Ofrendas temporales (columnas OFRENDA 1 a 4)</legend>
+    <p class="ayuda">Si usa una de estas columnas, descríbala y elija a qué nivel va. Lo que deje sin asignar y sin montos se ignora.</p>
+    {{range .Slots}}
+    {{$name := printf "nombre%d" .}}{{$level := printf "nivel%d" .}}
+    <div class="rejilla-form fila-ofrenda">
+      <div class="campo">
+        <label for="{{$name}}">Descripción de la ofrenda {{.}}</label>
+        <input id="{{$name}}" name="{{$name}}" maxlength="60" autocomplete="off" aria-invalid="{{if fieldError $.Base $name}}true{{else}}false{{end}}" aria-describedby="ayuda-{{$name}}{{if fieldError $.Base $name}} error-{{$name}}{{end}}">
+        <p class="ayuda" id="ayuda-{{$name}}">Por ejemplo, Ofrenda regional. Vacía: se usa el título de la columna.</p>
+        {{with fieldError $.Base $name}}<p class="error-campo" id="error-{{$name}}" role="alert">{{.}}</p>{{end}}
+      </div>
+      <div class="campo">
+        <label for="{{$level}}">Nivel de la ofrenda {{.}}</label>
+        <select id="{{$level}}" name="{{$level}}" aria-invalid="{{if fieldError $.Base $level}}true{{else}}false{{end}}"{{if fieldError $.Base $level}} aria-describedby="error-{{$level}}"{{end}}>
+          <option value="">Sin asignar</option>
+          <option value="sector">Sector</option>
+          <option value="district">Distrito</option>
+          <option value="region">Región</option>
+          <option value="nation">Nación</option>
+        </select>
+        {{with fieldError $.Base $level}}<p class="error-campo" id="error-{{$level}}" role="alert">{{.}}</p>{{end}}
+      </div>
     </div>
-    <div class="campo">
-      <label for="nivel2">Ofrenda 2</label>
-      <select id="nivel2" name="nivel2" aria-invalid="{{if fieldError .Base "nivel2"}}true{{else}}false{{end}}" aria-describedby="{{if fieldError .Base "nivel2"}}error-nivel2{{end}}">
-        <option value="">Sin asignar</option>
-        <option value="sector">Sector</option>
-        <option value="district">Distrito</option>
-        <option value="region">Región</option>
-        <option value="nation">Nación</option>
-      </select>
-      {{with fieldError .Base "nivel2"}}<p class="error-campo" id="error-nivel2" role="alert">{{.}}</p>{{end}}
-    </div>
-    <div class="campo">
-      <label for="nivel3">Ofrenda 3</label>
-      <select id="nivel3" name="nivel3" aria-invalid="{{if fieldError .Base "nivel3"}}true{{else}}false{{end}}" aria-describedby="{{if fieldError .Base "nivel3"}}error-nivel3{{end}}">
-        <option value="">Sin asignar</option>
-        <option value="sector">Sector</option>
-        <option value="district">Distrito</option>
-        <option value="region">Región</option>
-        <option value="nation">Nación</option>
-      </select>
-      {{with fieldError .Base "nivel3"}}<p class="error-campo" id="error-nivel3" role="alert">{{.}}</p>{{end}}
-    </div>
-    </div>
+    {{end}}
   </fieldset>
   </div>
 

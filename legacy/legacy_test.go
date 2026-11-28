@@ -139,9 +139,9 @@ func TestReadTranslatesTheBookAndReportsEveryProblem(t *testing.T) {
 		}
 	}
 
-	// Cuatro colectas temporales a la vez no caben en las tres casillas de la plantilla de v4.
-	if !strings.Contains(text, "4 colectas temporales") {
-		t.Errorf("faltó el aviso de las cuatro colectas:\n%s", text)
+	// Cuatro colectas temporales a la vez caben en las cuatro casillas de la plantilla: ya no hay aviso.
+	if strings.Contains(text, "colectas temporales a la vez") {
+		t.Errorf("cuatro colectas caben en la plantilla y no debían dar aviso:\n%s", text)
 	}
 }
 

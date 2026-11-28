@@ -52,20 +52,21 @@ const (
 	Temporal1         Key = "temporal_1"
 	Temporal2         Key = "temporal_2"
 	Temporal3         Key = "temporal_3"
+	Temporal4         Key = "temporal_4"
 )
 
 // Permanent son las siete ofrendas permanentes, en el orden de v4.
 var Permanent = []Key{Diezmos, PoderDelUno, SedeNacional, Convencion, UnicaSectorial, CampamentoRetiros, Abisop}
 
-// TemplateSlots es la cantidad de casillas temporales que caben en la plantilla de importación de v4.
+// TemplateSlots es la cantidad de casillas temporales que caben en la plantilla de importación de reportes.
 // El cálculo no tiene ese límite: el historial de mayo y junio de 2026 trae cuatro colectas a la vez.
-const TemplateSlots = 3
+const TemplateSlots = 4
 
-// Order es el orden de las columnas de la plantilla de importación de v4: las siete permanentes y las
-// tres casillas temporales que caben en ella.
+// Order es el orden de las columnas de la plantilla de importación de reportes: las siete permanentes y las
+// cuatro casillas temporales que caben en ella (una plantilla de tres casillas también se acepta).
 var Order = []Key{
 	Diezmos, PoderDelUno, SedeNacional, Convencion, UnicaSectorial, CampamentoRetiros, Abisop,
-	Temporal1, Temporal2, Temporal3,
+	Temporal1, Temporal2, Temporal3, Temporal4,
 }
 
 const temporalPrefix = "temporal_"

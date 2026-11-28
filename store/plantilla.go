@@ -7,6 +7,7 @@ import (
 	"math/big"
 	"regexp"
 	"strings"
+	"unicode/utf8"
 
 	"github.com/pascaniodeb/safipuv-offline/engine"
 	"github.com/pascaniodeb/safipuv-offline/plantilla"
@@ -22,7 +23,13 @@ type MonthSettings struct {
 	ConventionLevel engine.Level
 	// TemporaryLevels dice a qué nivel va completa cada casilla temporal que se use.
 	TemporaryLevels map[engine.Key]engine.Level
+	// TemporaryNames es la descripción que el tesorero le da a cada casilla temporal («Ofrenda regional»). Si falta, se
+	// usa el nombre del encabezado de la plantilla y, sin él, «OFRENDA n».
+	TemporaryNames map[engine.Key]string
 }
+
+// TemporaryNameMax es el largo máximo de la descripción de una casilla temporal.
+const TemporaryNameMax = 60
 
 // decimal escribe un monto exacto como texto, sin ceros de más.
 func decimal(value *big.Rat) string {
@@ -111,6 +118,14 @@ func (s *Store) ImportPlantilla(sheet *plantilla.Sheet, settings MonthSettings) 
 		name := key.Label()
 		if custom := sheet.Names[key]; custom != "" {
 			name = custom
+		}
+
+		if typed := strings.ToUpper(strings.Join(strings.Fields(settings.TemporaryNames[key]), " ")); typed != "" {
+			if utf8.RuneCountInString(typed) > TemporaryNameMax {
+				return fmt.Errorf("el nombre de la ofrenda %d no puede pasar de %d caracteres", key.Slot(), TemporaryNameMax)
+			}
+
+			name = typed
 		}
 
 		if _, err := tx.Exec("INSERT INTO temporaries(month, key, name, level) VALUES (?, ?, ?, ?)",

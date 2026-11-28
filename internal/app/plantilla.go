@@ -15,12 +15,13 @@ import (
 // PlantillaOptions son las opciones de la importación de un mes de la plantilla de v4: las
 // mismas que acepta el comando import-plantilla de la terminal.
 type PlantillaOptions struct {
-	File       string // ruta del .xlsx
-	Month      string // AAAA-MM; vacío para tomar el que trae la plantilla
-	USD        string // bolívares por dólar; vacío para tomar el de la plantilla
-	COP        string // pesos por bolívar; ídem
-	Convention string // district, region o nation
-	Levels     string // nivel de cada casilla temporal, por número: "1=sector,2=region"
+	File       string         // ruta del .xlsx
+	Month      string         // AAAA-MM; vacío para tomar el que trae la plantilla
+	USD        string         // bolívares por dólar; vacío para tomar el de la plantilla
+	COP        string         // pesos por bolívar; ídem
+	Convention string         // district, region o nation
+	Levels     string         // nivel de cada casilla temporal, por número: "1=sector,2=region"
+	Names      map[int]string // descripción de cada casilla temporal, por número: 1 → «Ofrenda regional»
 }
 
 // ImportIssue es un aviso sobre una fila de la plantilla.
@@ -55,6 +56,15 @@ func ImportPlantilla(db *store.Store, options PlantillaOptions) (*ImportSummary,
 	settings := store.MonthSettings{
 		Month: firstOf(options.Month, sheet.Month), USD: firstOf(options.USD, sheet.USD), COP: firstOf(options.COP, sheet.COP),
 		ConventionLevel: engine.Level(options.Convention), TemporaryLevels: map[engine.Key]engine.Level{},
+		TemporaryNames: map[engine.Key]string{},
+	}
+
+	for number, name := range options.Names {
+		if number < 1 || number > engine.TemplateSlots {
+			return nil, fmt.Errorf("solo hay %d casillas de ofrenda temporal: %d", engine.TemplateSlots, number)
+		}
+
+		settings.TemporaryNames[engine.Temporal(number)] = name
 	}
 
 	for _, pair := range strings.Split(options.Levels, ",") {

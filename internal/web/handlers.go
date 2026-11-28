@@ -57,7 +57,7 @@ func postingFieldErrors(err error) map[string]string {
 	case strings.Contains(text, "fecha"):
 		return map[string]string{"fecha": "La fecha no es válida para este mes. Use, por ejemplo, 15/07/2026."}
 	case strings.Contains(text, "cuenta"):
-		return map[string]string{"cuenta": "Elija una cuenta del plan de v4, por ejemplo, E-121."}
+		return map[string]string{"cuenta": "Elija una cuenta del plan de cuentas, por ejemplo, E-121."}
 	case strings.Contains(text, "montos negativos"), strings.Contains(text, "ningún monto"), strings.Contains(text, "más de dos decimales"):
 		return amountFieldErrors(text)
 	default:
@@ -117,6 +117,9 @@ func importFieldErrors(err error) map[string]string {
 		"archivo": {"archivo", "plantilla"}, "mes": {"mes", "aaaa-mm"}, "usd": {"dólar", "usd", "tasa"},
 		"cop": {"peso", "cop", "tasa"}, "convencion": {"convención", "convencion"},
 	}
+	if slot := slotInMessage(text); slot > 0 {
+		result[fmt.Sprintf("nombre%d", slot)] = "Use un nombre más corto: hasta 60 caracteres."
+	}
 	for field, words := range fields {
 		for _, word := range words {
 			if strings.Contains(text, word) {
@@ -126,6 +129,16 @@ func importFieldErrors(err error) map[string]string {
 		}
 	}
 	return result
+}
+
+// slotInMessage saca el número de casilla de «el nombre de la ofrenda 4 no puede pasar de…»; 0 si no es ese error.
+func slotInMessage(text string) int {
+	var slot int
+	if _, err := fmt.Sscanf(text, "el nombre de la ofrenda %d no puede pasar", &slot); err == nil {
+		return slot
+	}
+
+	return 0
 }
 
 // handleNotFound responde 404 a cualquier ruta que no existe.
@@ -788,7 +801,7 @@ func (s *Server) handleConvencion(w http.ResponseWriter, r *http.Request) {
 
 // handleImportar muestra el formulario para subir la plantilla de v4.
 func (s *Server) handleImportar(w http.ResponseWriter, r *http.Request) {
-	s.render(w, r, "importar", importarData{Base: s.base(r, "Importar un mes", "importar")})
+	s.render(w, r, "importar", importarData{Base: s.base(r, "Importar un mes", "importar"), Slots: []int{1, 2, 3, 4}})
 }
 
 // handleImportarPost recibe la plantilla .xlsx y guarda el mes. Es todo o nada: un error de
@@ -818,7 +831,7 @@ func (s *Server) handleImportarPost(w http.ResponseWriter, r *http.Request) {
 
 	file, header, err := r.FormFile("archivo")
 	if err != nil {
-		s.addFlash(r, "error", "Elija el archivo .xlsx de la plantilla de importación de v4.")
+		s.addFlash(r, "error", "Elija el archivo .xlsx de la plantilla de reportes.")
 		s.addFieldErrors(r, map[string]string{"archivo": "Elija un archivo .xlsx de la plantilla de importación."})
 		http.Redirect(w, r, "/importar", http.StatusSeeOther)
 
@@ -828,7 +841,7 @@ func (s *Server) handleImportarPost(w http.ResponseWriter, r *http.Request) {
 	defer func() { _ = file.Close() }()
 
 	if !strings.HasSuffix(strings.ToLower(header.Filename), ".xlsx") {
-		s.addFlash(r, "error", "Solo se aceptan archivos .xlsx de la plantilla de importación de v4.")
+		s.addFlash(r, "error", "Solo se aceptan archivos .xlsx de la plantilla de reportes.")
 		s.addFieldErrors(r, map[string]string{"archivo": "El archivo debe terminar en .xlsx. Por ejemplo, reportes-julio.xlsx."})
 		http.Redirect(w, r, "/importar", http.StatusSeeOther)
 
@@ -873,6 +886,7 @@ func (s *Server) handleImportarPost(w http.ResponseWriter, r *http.Request) {
 		COP:        strings.TrimSpace(r.FormValue("cop")),
 		Convention: r.FormValue("convencion"),
 		Levels:     composeLevels(r),
+		Names:      composeNames(r),
 	}
 
 	summary, err := app.ImportPlantilla(s.cfg.Store, options)
@@ -892,6 +906,19 @@ func (s *Server) handleImportarPost(w http.ResponseWriter, r *http.Request) {
 	}
 
 	http.Redirect(w, r, "/meses/"+summary.Month, http.StatusSeeOther)
+}
+
+// composeNames toma las descripciones de las casillas temporales de los campos nombre1 a nombre4 del formulario.
+func composeNames(r *http.Request) map[int]string {
+	names := map[int]string{}
+
+	for n := 1; n <= engine.TemplateSlots; n++ {
+		if name := strings.TrimSpace(r.FormValue(fmt.Sprintf("nombre%d", n))); name != "" {
+			names[n] = name
+		}
+	}
+
+	return names
 }
 
 // composeLevels arma el texto de niveles de las casillas temporales ("1=sector,2=region") a

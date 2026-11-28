@@ -167,6 +167,11 @@ func checkHeaders(groups, currencies []string, sheet *Sheet) error {
 	}
 
 	for i, key := range engine.Order {
+		// La cuarta casilla temporal es opcional: una plantilla de tres casillas sigue siendo válida.
+		if key == engine.Temporal4 && firstAmount-1+3*i >= len(currencies) && firstAmount-1+3*i >= len(groups) {
+			continue
+		}
+
 		for offset, want := range []string{"VES", "USD", "COP"} {
 			col := firstAmount - 1 + 3*i + offset
 			if col >= len(currencies) || strings.ToUpper(strings.TrimSpace(currencies[col])) != want {

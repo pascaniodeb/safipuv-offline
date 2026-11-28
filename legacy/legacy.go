@@ -392,7 +392,7 @@ func (b *Book) finish(months map[string]*MonthConfig) {
 		}
 
 		if slots > engine.TemplateSlots {
-			b.issue(SeverityWarning, sheetHistory, 0, "%s: %d colectas temporales a la vez; la plantilla de v4 solo tiene %d casillas", id, slots, engine.TemplateSlots)
+			b.issue(SeverityWarning, sheetHistory, 0, "%s: %d colectas temporales a la vez; la plantilla solo tiene %d casillas", id, slots, engine.TemplateSlots)
 		}
 
 		b.Months = append(b.Months, *month)

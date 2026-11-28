@@ -17,8 +17,8 @@ func equal(t *testing.T, label string, got *big.Rat, want string) {
 	}
 }
 
-func TestOrderIsThePermanentSevenThenThreeTemporarySlots(t *testing.T) {
-	want := []Key{Diezmos, PoderDelUno, SedeNacional, Convencion, UnicaSectorial, CampamentoRetiros, Abisop, Temporal1, Temporal2, Temporal3}
+func TestOrderIsThePermanentSevenThenFourTemporarySlots(t *testing.T) {
+	want := []Key{Diezmos, PoderDelUno, SedeNacional, Convencion, UnicaSectorial, CampamentoRetiros, Abisop, Temporal1, Temporal2, Temporal3, Temporal4}
 
 	if len(Order) != len(want) {
 		t.Fatalf("hay %d columnas y debían ser %d", len(Order), len(want))
@@ -152,7 +152,7 @@ func TestPartsAlwaysSumToTheTotal(t *testing.T) {
 	random := rand.New(rand.NewSource(7))
 	rules := Rules{
 		ConventionLevel: LevelRegion,
-		Temporaries:     map[Key]Temporary{Temporal1: {Level: LevelSector}, Temporal2: {Level: LevelNation}, Temporal3: {Level: LevelDistrict}},
+		Temporaries:     map[Key]Temporary{Temporal1: {Level: LevelSector}, Temporal2: {Level: LevelNation}, Temporal3: {Level: LevelDistrict}, Temporal4: {Level: LevelRegion}},
 	}
 
 	for i := 0; i < 500; i++ {

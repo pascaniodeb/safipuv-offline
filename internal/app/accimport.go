@@ -103,7 +103,7 @@ func AccountingTemplate() ([]byte, error) {
 	lines := []string{
 		"CÓMO LLENAR LA PLANTILLA DE CONTABILIDAD",
 		"Una fila por asiento. El mes se elige en la pantalla al importar; todas las fechas deben ser de ese mes.",
-		"CÓDIGO: elíjalo de la lista (cuentas del plan de v4: ingresos I-101 a I-112 y egresos E-121 a E-142). La apertura (I-100) no se asienta: sale del mes anterior.",
+		"CÓDIGO: elíjalo de la lista (plan de cuentas: ingresos I-101 a I-112 y egresos E-121 a E-142). La apertura (I-100) no se asienta: sale del mes anterior.",
 		"FECHA (opcional): una fecha real, por ejemplo 15/12/2026 o 2026-12-15.",
 		"CONCEPTO y REFERENCIA (opcionales): qué fue el movimiento y el número del comprobante o de la transferencia.",
 		"BOLÍVARES, DÓLARES y PESOS: escriba el monto en cada moneda en que se movió, con dos decimales como máximo y sin signo. Un asiento necesita al menos un monto.",
