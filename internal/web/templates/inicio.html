@@ -3,6 +3,14 @@
   <h1>Inicio</h1>
 </div>
 
+{{with .Pending}}
+<section class="panel panel-destacado" aria-labelledby="mes-abierto">
+  <h2 id="mes-abierto">{{.Label}} está abierto</h2>
+  <p>Abre con el saldo de cierre del mes anterior: <span class="monto">{{monto "VES" .Opening.VES}}</span> · <span class="monto">{{monto "USD" .Opening.USD}}</span> · <span class="monto">{{monto "COP" .Opening.COP}}</span>. Importe sus reportes para empezarlo.</p>
+  <p><a class="boton boton-principal" href="/importar?mes={{.Month}}">Importar los reportes de {{.Label}}</a></p>
+</section>
+{{end}}
+
 <nav class="tablero" aria-label="Accesos principales">
   <a class="acceso acceso-principal" href="/importar">{{template "icono" "subir"}}<strong>Cargar reporte</strong><span>Importe la plantilla del mes</span></a>
   {{if .Latest}}

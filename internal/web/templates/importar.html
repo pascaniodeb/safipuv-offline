@@ -20,7 +20,7 @@
 
   <div class="campo">
     <label for="mes">Mes (AAAA-MM)</label>
-    <input type="text" id="mes" name="mes" inputmode="numeric" autocomplete="off" aria-invalid="{{if fieldError .Base "mes"}}true{{else}}false{{end}}" aria-describedby="{{if fieldError .Base "mes"}}error-mes{{end}}">
+    <input type="text" id="mes" name="mes" value="{{.Mes}}" inputmode="numeric" autocomplete="off" aria-invalid="{{if fieldError .Base "mes"}}true{{else}}false{{end}}" aria-describedby="{{if fieldError .Base "mes"}}error-mes{{end}}">
     <p class="ayuda">Vacío si la plantilla ya trae el mes.</p>
     {{with fieldError .Base "mes"}}<p class="error-campo" id="error-mes" role="alert">{{.}}</p>{{end}}
   </div>

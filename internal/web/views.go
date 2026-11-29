@@ -104,6 +104,7 @@ type inicioData struct {
 	Last        *app.MonthCard
 	Latest      string // el mes más reciente, para los accesos del tablero
 	LatestLabel string
+	Pending     *app.NextMonthView // el mes abierto con el saldo del cierre, esperando sus reportes
 }
 
 type mesData struct {
@@ -167,7 +168,8 @@ type revocarEmergenciaData struct {
 
 type importarData struct {
 	Base  baseData
-	Slots []int // las casillas de ofrenda temporal: 1 a 4
+	Slots []int  // las casillas de ofrenda temporal: 1 a 4
+	Mes   string // el mes con que se abre el formulario (AAAA-MM), si viene del cierre del anterior
 }
 
 // hiddenField es un campo oculto de un formulario que repite una elección ya hecha.

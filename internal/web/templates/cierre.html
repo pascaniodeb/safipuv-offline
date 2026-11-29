@@ -19,6 +19,15 @@
       <tbody><tr><th scope="row" data-label="Saldo">Con este saldo abre el mes siguiente</th><td class="num" data-label="Bolívares">{{monto "VES" .Closure.Closing.VES}}</td><td class="num" data-label="Dólares">{{monto "USD" .Closure.Closing.USD}}</td><td class="num" data-label="Pesos">{{monto "COP" .Closure.Closing.COP}}</td></tr></tbody>
     </table>
   </div>
+  {{with .Next}}
+  <h3 class="nivel-titulo">Mes siguiente</h3>
+  {{if .HasReports}}
+  <p>{{.Label}} ya tiene sus reportes y abre con este saldo. <a href="/meses/{{.Month}}/contabilidad">Ver su contabilidad</a></p>
+  {{else}}
+  <p>{{.Label}} está abierto con este saldo. Importe sus reportes para empezarlo.</p>
+  <p><a class="boton boton-principal" href="/importar?mes={{.Month}}">Importar los reportes de {{.Label}}</a></p>
+  {{end}}
+  {{end}}
   <details class="desplegable">
     <summary>Reabrir el mes para corregirlo</summary>
     <p class="ayuda">Al reabrirlo podrá cambiarlo de nuevo. Después tendrá que volver a cerrarlo.</p>

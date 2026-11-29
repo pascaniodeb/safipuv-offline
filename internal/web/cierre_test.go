@@ -6,6 +6,7 @@ import (
 	"testing"
 
 	"github.com/pascaniodeb/safipuv-offline/accounting"
+	"github.com/pascaniodeb/safipuv-offline/internal/sample"
 )
 
 func TestCerrarElMesDesdeLaPantalla(t *testing.T) {
@@ -98,5 +99,67 @@ func TestElMesDelLibroNoSeCierraYUnoInexistenteNoExiste(t *testing.T) {
 
 	if resp := get(t, client, ts.URL+"/meses/2027-05/cierre"); resp.StatusCode != http.StatusNotFound {
 		t.Errorf("un mes inexistente debía dar 404: %d", resp.StatusCode)
+	}
+}
+
+func TestAlCerrarElMesSiguienteQuedaAbiertoConElSaldoYSeImportaDesdeInicio(t *testing.T) {
+	db := seedDB(t)
+	_, ts := newServer(t, db)
+	client := newClient(t)
+	login(t, client, ts)
+
+	if err := db.SetOpening("2026-11", accounting.NewBalance(rat("1000"), rat("50"), rat("90000"))); err != nil {
+		t.Fatal(err)
+	}
+
+	if home := body(t, get(t, client, ts.URL+"/")); strings.Contains(home, "está abierto") {
+		t.Error("sin ningún mes cerrado no debía anunciarse un mes abierto")
+	}
+
+	closure, err := db.CloseMonth("2026-11")
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	// En Inicio aparece diciembre abierto con el saldo del cierre y el acceso a importar sus reportes.
+	home := body(t, get(t, client, ts.URL+"/"))
+	for _, want := range []string{"diciembre de 2026 está abierto", "Importe sus reportes", `href="/importar?mes=2026-12"`, "Importar los reportes de diciembre de 2026"} {
+		if !strings.Contains(home, want) {
+			t.Errorf("Inicio debía contener %q", want)
+		}
+	}
+
+	_ = closure
+
+	// El cierre lo dice, y el formulario de importar abre con el mes ya puesto.
+	if page := body(t, get(t, client, ts.URL+"/meses/2026-11/cierre")); !strings.Contains(page, "Mes siguiente") || !strings.Contains(page, "diciembre de 2026 está abierto con este saldo") {
+		t.Errorf("Cierre debía anunciar el mes siguiente:\n%s", page)
+	}
+
+	if page := body(t, get(t, client, ts.URL+"/importar?mes=2026-12")); !strings.Contains(page, `name="mes" value="2026-12"`) {
+		t.Error("Importar debía abrir con el mes puesto")
+	}
+
+	if page := body(t, get(t, client, ts.URL+"/importar?mes=no-es-mes")); strings.Contains(page, "no-es-mes") {
+		t.Error("un mes inválido no debía rellenar el formulario")
+	}
+
+	// Al importar sus reportes, deja de ser «abierto sin reportes» y su apertura es el saldo de cierre.
+	csrf := csrfOf(t, client, ts, "/importar")
+	resp := importConfirmed(t, client, ts, map[string]string{"csrf": csrf, "mes": "2026-12", "convencion": "nation"}, "archivo", "diciembre.xlsx",
+		sampleXLSX(t, "2026-12", "500 Bs por dólar y 5 pesos por bolívar", "COLECTA", map[int]any{sample.Cell(0, 0): 10}))
+	_ = resp.Body.Close()
+
+	if home = body(t, get(t, client, ts.URL+"/")); strings.Contains(home, "diciembre de 2026 está abierto") {
+		t.Error("con sus reportes importados ya no debía anunciarse como abierto sin reportes")
+	}
+
+	if page := body(t, get(t, client, ts.URL+"/meses/2026-11/cierre")); !strings.Contains(page, "ya tiene sus reportes y abre con este saldo") {
+		t.Errorf("Cierre debía decir que diciembre ya tiene sus reportes:\n%s", page)
+	}
+
+	statement, err := db.Statement("2026-12")
+	if err != nil || statement.Opening.COP.Cmp(closure.Closing.COP) != 0 || statement.Opening.USD.Cmp(closure.Closing.USD) != 0 {
+		t.Errorf("diciembre debía abrir con el saldo de cierre de noviembre: %v", err)
 	}
 }

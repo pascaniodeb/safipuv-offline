@@ -338,6 +338,7 @@ code {
   max-width: 100%;
 }
 .panel-aviso { border-color: var(--aviso-borde); background: var(--aviso-fondo); }
+.panel-destacado { border-color: var(--primario); border-width: 2px; }
 .panel-error { border-color: var(--error-borde); background: var(--error-fondo); }
 
 .rupturas { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr)); gap: 0.75rem; }

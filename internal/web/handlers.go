@@ -156,6 +156,11 @@ func (s *Server) handleInicio(w http.ResponseWriter, r *http.Request) {
 	}
 
 	data := inicioData{Base: s.base(r, "Inicio", "inicio"), Months: cards}
+	if data.Pending, err = app.PendingOpening(s.cfg.Store); err != nil {
+		s.renderError(w, r, http.StatusInternalServerError, err.Error())
+
+		return
+	}
 	if len(cards) > 0 {
 		data.Latest, data.LatestLabel = cards[0].Month, cards[0].Label
 		data.Last = &cards[0]
@@ -677,7 +682,12 @@ func (s *Server) handleConvencion(w http.ResponseWriter, r *http.Request) {
 
 // handleImportar muestra el formulario para subir la plantilla de v4.
 func (s *Server) handleImportar(w http.ResponseWriter, r *http.Request) {
-	s.render(w, r, "importar", importarData{Base: s.base(r, "Importar un mes", "importar"), Slots: []int{1, 2, 3, 4}})
+	month := r.URL.Query().Get("mes")
+	if !monthShape.MatchString(month) {
+		month = ""
+	}
+
+	s.render(w, r, "importar", importarData{Base: s.base(r, "Importar un mes", "importar"), Slots: []int{1, 2, 3, 4}, Mes: month})
 }
 
 // handleImportarPost recibe la plantilla .xlsx y guarda el mes. Es todo o nada: un error de
@@ -1118,7 +1128,7 @@ func (s *Server) handleCierrePost(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	s.addFlash(r, "ok", "Mes cerrado: el mes siguiente abre con este saldo.")
+	s.addFlash(r, "ok", "Mes cerrado: el mes siguiente abre con este saldo. Importe sus reportes para empezarlo.")
 	http.Redirect(w, r, back, http.StatusSeeOther)
 }
 
