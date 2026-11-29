@@ -160,3 +160,38 @@ func TestLasTemporalesYLaConvencionVanAlNivelElegido(t *testing.T) {
 		t.Error("una temporal sin nivel debía ser un error")
 	}
 }
+
+// Una planilla puede traer centésimas de más (pesos que eran dólares convertidos): el reparto sigue en centavos exactos,
+// porque de lo contrario la deuda con Nacional no se podría pagar (un monto con tres decimales no se aplica).
+func TestElRepartoSigueEnCentavosAunqueLaPlantillaTraigaMasDecimales(t *testing.T) {
+	rules := engine.Rules{ConventionLevel: engine.LevelNation}
+
+	shares, err := Shares([]store.ReceivedLine{
+		received(engine.Diezmos, "DIEZMOS", "0", "0", "4920226.6654"),
+		received(engine.PoderDelUno, "EL PODER DEL UNO", "0", "5.004", "215690.5156"),
+	}, rules)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	hundred := big.NewInt(100)
+
+	for _, share := range shares {
+		for _, amount := range []*big.Rat{share.Total.VES, share.Total.USD, share.Total.COP} {
+			scaled := new(big.Rat).Mul(amount, new(big.Rat).SetInt(hundred))
+			if !scaled.IsInt() {
+				t.Errorf("%s debía quedar en centavos exactos: %s", share.Label, amount.String())
+			}
+		}
+	}
+
+	// Las partes suman exactamente el total redondeado de lo recibido.
+	sum := new(big.Rat)
+	for _, share := range shares {
+		sum.Add(sum, share.Total.COP)
+	}
+
+	if want := new(big.Rat).Add(roundCents(money("4920226.6654")), roundCents(money("215690.5156"))); sum.Cmp(want) != 0 {
+		t.Errorf("las partes debían sumar %s y suman %s", want.FloatString(2), sum.FloatString(2))
+	}
+}

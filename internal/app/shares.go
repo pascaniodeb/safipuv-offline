@@ -73,6 +73,9 @@ func Shares(lines []store.ReceivedLine, rules engine.Rules) ([]LevelShare, error
 				continue
 			}
 
+			// Las planillas pueden traer centésimas de más (pesos que eran dólares convertidos): el dinero se reparte al centavo.
+			total = roundCents(total)
+
 			parts, err := engine.Distribute(line.Key, total, rules)
 			if err != nil {
 				return nil, err
