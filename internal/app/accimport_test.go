@@ -85,7 +85,7 @@ func TestImportarEgresosRegistraSoloLosEgresosYIgnoraLosIngresos(t *testing.T) {
 	}
 
 	first, second := postings[0], postings[1]
-	if first.Code != "E-121" || first.Date != "2026-11-30" || first.Reference != "47460" || first.Concept != AccountName("E-121") || first.Amount.COP.FloatString(2) != "448000.00" || first.Amount.VES.Sign() != 0 {
+	if first.Code != "E-121" || first.Date != "2026-11-30" || first.Reference != "47460" || first.Concept != "" || first.Amount.COP.FloatString(2) != "448000.00" || first.Amount.VES.Sign() != 0 {
 		t.Errorf("primer egreso: %+v", first)
 	}
 
@@ -182,5 +182,13 @@ func TestLaHojaOficialSeLeeIgualQueSeEscribe(t *testing.T) {
 	read, err := contabilidad.Read(path)
 	if err != nil || len(read.Lines) != 1 || read.Lines[0].Code != "E-134" || read.Lines[0].COP.Cmp(ratText("250000")) != 0 {
 		t.Errorf("la hoja debía leerse igual que se escribió: %+v %v", read, err)
+	}
+}
+
+func TestTodasLasCuentasDeLaHojaOficialTienenNombre(t *testing.T) {
+	for _, code := range legacy.V4SectorCodes() {
+		if name := AccountName(code); strings.HasPrefix(name, "Cuenta ") || strings.HasPrefix(name, "Egreso ") {
+			t.Errorf("la cuenta %s no tiene nombre: %q", code, name)
+		}
 	}
 }

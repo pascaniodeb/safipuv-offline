@@ -56,7 +56,7 @@ func ImportPostings(db *store.Store, month, path string) (ImportResult, error) {
 		switch {
 		case strings.HasPrefix(line.Code, "E-"):
 			postings = append(postings, store.Posting{
-				Month: month, Date: date, Code: line.Code, Concept: AccountName(line.Code), Reference: line.Reference,
+				Month: month, Date: date, Code: line.Code, Reference: line.Reference,
 				Amount: accounting.NewBalance(orZero(line.VES), orZero(line.USD), orZero(line.COP)),
 			})
 			codes = append(codes, line.Code)

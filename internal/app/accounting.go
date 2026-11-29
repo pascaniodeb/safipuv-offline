@@ -94,7 +94,16 @@ func AccountName(code string) string {
 		"I-106": "Campamento de Retiros", "I-107": "Ofrenda especial", "I-108": "Ingresos por inversión",
 		"I-109": "ABISOP", "I-110": "Aportes nacionales o extranjeros", "I-111": "Intereses bancarios",
 		"I-112": "Otros ingresos", "E-121": "Deducción distrital", "E-122": "Deducción regional",
-		"E-123": "Deducción nacional",
+		"E-123": "Deducción nacional", "E-124": "Envío para ABISOP", "E-125": "Egresos por devoluciones",
+		"E-126": "Gestiones y gastos de campamento de retiros", "E-127": "Gestiones y viáticos de directiva sectorial",
+		"E-128": "Gestiones y gastos de presbítero sectorial", "E-129": "Gestiones y gastos de secretaría sectorial",
+		"E-130": "Gestiones y gastos de tesorería sectorial", "E-131": "Gestiones y gastos de contraloría sectorial",
+		"E-132": "Gestiones y viáticos de invitados especiales", "E-133": "Ayudas por construcciones y remodelaciones",
+		"E-134": "Ayudas por emergencias médicas y afines", "E-135": "Compra de equipos, maquinaria o bienes muebles",
+		"E-136": "Compra de terreno o bienes muebles", "E-137": "Gastos administrativos, papelería, publicaciones y literatura",
+		"E-138": "Pago de arriendo, comodato, condominio y afines", "E-139": "Gestiones y gastos por asesoría jurídica y contable",
+		"E-140": "Mudanzas y viáticos generales", "E-141": "Entrega del 50% de Única Sectorial",
+		"E-142": "Otros egresos no clasificados y extras",
 	}
 	if name, ok := names[code]; ok {
 		return name
