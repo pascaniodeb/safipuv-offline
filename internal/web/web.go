@@ -174,6 +174,7 @@ func New(cfg Config) (*Server, error) {
 	mux.HandleFunc("POST /meses/{mes}/envios/{nivel}/pagar", s.requireAuth(s.checkOrigin(s.handleEnviosPagar)))
 	mux.HandleFunc("GET /importar", s.requireAuth(s.handleImportar))
 	mux.HandleFunc("POST /importar", s.requireAuth(s.checkOrigin(s.handleImportarPost)))
+	mux.HandleFunc("POST /importar/confirmar", s.requireAuth(s.checkOrigin(s.handleImportarConfirmar)))
 	mux.HandleFunc("GET /panel", s.requireAuth(s.handlePanel))
 	mux.HandleFunc("GET /pastores", s.requireAuth(s.handleRecord))
 	mux.HandleFunc("GET /pastores/excel", s.requireAuth(s.handleRecordExcel))

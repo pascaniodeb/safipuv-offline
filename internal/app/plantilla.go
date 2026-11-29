@@ -7,6 +7,7 @@ import (
 	"strconv"
 	"strings"
 
+	"github.com/pascaniodeb/safipuv-offline/accounting"
 	"github.com/pascaniodeb/safipuv-offline/engine"
 	"github.com/pascaniodeb/safipuv-offline/plantilla"
 	"github.com/pascaniodeb/safipuv-offline/store"
@@ -41,9 +42,15 @@ type ImportSummary struct {
 	Issues    []ImportIssue
 }
 
-// ImportPlantilla lee la plantilla de v4 y guarda el mes. Es todo o nada, igual que en la
-// terminal: un error de datos rechaza el lote entero sin tocar la base.
-func ImportPlantilla(db *store.Store, options PlantillaOptions) (*ImportSummary, error) {
+// preparedImport es una plantilla leída y validada contra lo ya guardado, lista para grabarse o para mostrarse.
+type preparedImport struct {
+	sheet    *plantilla.Sheet
+	settings store.MonthSettings
+	summary  *ImportSummary
+}
+
+// prepareImport lee y valida la plantilla sin escribir nada: es todo lo que comparten la revisión y la importación.
+func prepareImport(db *store.Store, options PlantillaOptions) (*preparedImport, error) {
 	if options.File == "" {
 		return nil, errors.New("falta el archivo de la plantilla")
 	}
@@ -93,15 +100,116 @@ func ImportPlantilla(db *store.Store, options PlantillaOptions) (*ImportSummary,
 		return nil, err
 	}
 
-	if err := db.ImportPlantilla(sheet, settings); err != nil {
-		return nil, err
-	}
-
 	for _, issue := range sheet.Issues {
 		summary.Issues = append(summary.Issues, ImportIssue{Row: issue.Row, Message: issue.Message})
 	}
 
-	return summary, nil
+	return &preparedImport{sheet: sheet, settings: settings, summary: summary}, nil
+}
+
+// ImportPlantilla lee la plantilla de v4 y guarda el mes. Es todo o nada, igual que en la
+// terminal: un error de datos rechaza el lote entero sin tocar la base.
+func ImportPlantilla(db *store.Store, options PlantillaOptions) (*ImportSummary, error) {
+	prepared, err := prepareImport(db, options)
+	if err != nil {
+		return nil, err
+	}
+
+	if err := db.ImportPlantilla(prepared.sheet, prepared.settings); err != nil {
+		return nil, err
+	}
+
+	return prepared.summary, nil
+}
+
+// PreviewLine es una ofrenda de la plantilla con lo que trae en cada moneda, para revisarla antes de guardar.
+type PreviewLine struct {
+	Label string
+	Level string // a qué nivel va, solo para la convención y las temporales; vacío en las demás
+	Total accounting.Balance
+}
+
+// ImportPreview es lo que dirá la importación si se confirma: el mes, las tasas, cuántos pastores y cuánto
+// recibió cada ofrenda en cada moneda, sin haber escrito nada.
+type ImportPreview struct {
+	ImportSummary
+	USD      string
+	COP      string
+	Existing int // pastores que el mes ya tiene guardados: si son más de cero, confirmar reemplaza sus montos
+	Lines    []PreviewLine
+	Total    accounting.Balance
+}
+
+// PreviewPlantilla lee y valida la plantilla igual que ImportPlantilla, pero no guarda nada.
+func PreviewPlantilla(db *store.Store, options PlantillaOptions) (*ImportPreview, error) {
+	prepared, err := prepareImport(db, options)
+	if err != nil {
+		return nil, err
+	}
+
+	if err := db.CheckPlantilla(prepared.sheet, prepared.settings); err != nil {
+		return nil, err
+	}
+
+	cedulas, _, err := db.PlantillaState(prepared.settings.Month)
+	if err != nil {
+		return nil, err
+	}
+
+	preview := &ImportPreview{
+		ImportSummary: *prepared.summary, USD: commaRate(prepared.settings.USD), COP: commaRate(prepared.settings.COP),
+		Existing: len(cedulas), Total: accounting.NewBalance(new(big.Rat), new(big.Rat), new(big.Rat)),
+	}
+
+	for _, key := range engine.Order {
+		sum := accounting.NewBalance(new(big.Rat), new(big.Rat), new(big.Rat))
+
+		for _, row := range prepared.sheet.Rows {
+			amounts := row.Amounts[key]
+			sum = accounting.NewBalance(
+				new(big.Rat).Add(sum.VES, orZero(amounts.VES)), new(big.Rat).Add(sum.USD, orZero(amounts.USD)), new(big.Rat).Add(sum.COP, orZero(amounts.COP)))
+		}
+
+		if sum.VES.Sign() == 0 && sum.USD.Sign() == 0 && sum.COP.Sign() == 0 {
+			continue
+		}
+
+		line := PreviewLine{Label: previewLabel(key, prepared), Total: sum}
+		if level := previewLevel(key, prepared.settings); level != "" {
+			line.Level = LevelLabel(level)
+		}
+
+		preview.Lines = append(preview.Lines, line)
+		preview.Total = accounting.NewBalance(
+			new(big.Rat).Add(preview.Total.VES, sum.VES), new(big.Rat).Add(preview.Total.USD, sum.USD), new(big.Rat).Add(preview.Total.COP, sum.COP))
+	}
+
+	return preview, nil
+}
+
+// previewLabel es el nombre con que la ofrenda se mostrará: el que el tesorero le puso, el de la plantilla o el oficial.
+func previewLabel(key engine.Key, prepared *preparedImport) string {
+	if name := strings.TrimSpace(prepared.settings.TemporaryNames[key]); name != "" {
+		return name
+	}
+
+	if name := strings.TrimSpace(prepared.sheet.Names[key]); name != "" {
+		return name
+	}
+
+	return key.Label()
+}
+
+// previewLevel es el nivel al que va una ofrenda que no es fija: la convención y las temporales.
+func previewLevel(key engine.Key, settings store.MonthSettings) string {
+	switch {
+	case key == engine.Convencion:
+		return string(settings.ConventionLevel)
+	case key.IsTemporary():
+		return string(settings.TemporaryLevels[key])
+	default:
+		return ""
+	}
 }
 
 // classify cuenta cuántos pastores de la plantilla son nuevos, cuántos ya estaban con otros
@@ -181,3 +289,6 @@ func hasConventionAmounts(sheet *plantilla.Sheet) bool {
 
 	return false
 }
+
+// commaRate escribe una tasa como se lee en español: 390,58.
+func commaRate(rate string) string { return strings.Replace(strings.TrimSpace(rate), ".", ",", 1) }

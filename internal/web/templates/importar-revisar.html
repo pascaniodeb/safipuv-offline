@@ -1,0 +1,56 @@
+{{define "content"}}
+<div class="titulo-pagina">
+  <h1>Revise antes de guardar</h1>
+  <a class="boton" href="/importar">Cancelar</a>
+</div>
+<p class="sub">Esto es lo que trae su plantilla de {{.Label}}. Todavía no se ha guardado nada.</p>
+
+{{with .Preview}}
+{{if gt .Existing 0}}<div class="aviso aviso-aviso" role="status">Este mes ya tiene {{.Existing}} pastores guardados: al confirmar se actualizan sus montos.</div>{{end}}
+
+<section class="panel">
+  <h2>Resumen</h2>
+  <p>{{.Pastors}} pastores: {{.Created}} nuevos, {{.Updated}} con montos distintos y {{.Unchanged}} sin cambios.</p>
+  <p class="ayuda">Tasas del mes: {{if .USD}}{{.USD}} Bs por dólar{{else}}sin tasa del dólar{{end}} y {{if .COP}}{{.COP}} pesos por bolívar{{else}}sin tasa del peso{{end}}.</p>
+</section>
+
+{{if .Issues}}
+<section class="panel panel-aviso">
+  <h2>Avisos de la plantilla</h2>
+  <ul>
+    {{range .Issues}}<li>Fila {{.Row}}: {{.Message}}</li>{{end}}
+  </ul>
+</section>
+{{end}}
+
+<section class="panel">
+  <h2>Lo recibido en cada moneda</h2>
+  <div class="tabla-wrap">
+    <table class="tabla">
+      <thead><tr><th scope="col">Ofrenda</th><th scope="col" class="num">Bolívares</th><th scope="col" class="num">Dólares</th><th scope="col" class="num">Pesos</th></tr></thead>
+      <tbody>
+        {{range .Lines}}
+        <tr>
+          <th scope="row" data-label="Ofrenda">{{.Label}}{{if .Level}} <span class="insignia">{{.Level}}</span>{{end}}</th>
+          <td class="num" data-label="Bolívares">{{monto "VES" .Total.VES}}</td>
+          <td class="num" data-label="Dólares">{{monto "USD" .Total.USD}}</td>
+          <td class="num" data-label="Pesos">{{monto "COP" .Total.COP}}</td>
+        </tr>
+        {{end}}
+      </tbody>
+      <tfoot>
+        <tr><th scope="row" data-label="Ofrenda">Total</th><td class="num" data-label="Bolívares">{{monto "VES" .Total.VES}}</td><td class="num" data-label="Dólares">{{monto "USD" .Total.USD}}</td><td class="num" data-label="Pesos">{{monto "COP" .Total.COP}}</td></tr>
+      </tfoot>
+    </table>
+  </div>
+</section>
+{{end}}
+
+<form method="post" action="/importar/confirmar" class="formulario">
+  <input type="hidden" name="csrf" value="{{.Base.CSRF}}">
+  <input type="hidden" name="archivo64" value="{{.File}}">
+  {{range .Fields}}<input type="hidden" name="{{.Name}}" value="{{.Value}}">{{end}}
+  <button class="boton boton-principal" type="submit">Confirmar y guardar</button>
+  <a class="boton" href="/importar">Cancelar</a>
+</form>
+{{end}}

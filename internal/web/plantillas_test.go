@@ -262,7 +262,7 @@ func TestImportarMuestraCuatroOfrendasConDescripcionYNivel(t *testing.T) {
 	}
 
 	csrf := csrfOf(t, client, ts, "/importar")
-	resp := multipartPost(t, client, ts, "/importar", map[string]string{
+	resp := importConfirmed(t, client, ts, map[string]string{
 		"csrf": csrf, "mes": "2026-12", "usd": "900", "cop": "4", "convencion": "nation",
 		"nombre4": "Ofrenda de la convención regional", "nivel4": "region",
 	}, "archivo", "reporte.xlsx", fourOfferingsUpload(t))
@@ -353,7 +353,7 @@ func TestElInicioDiceCuantosPastoresYLaConvencionSoloSiHay(t *testing.T) {
 
 	// Enero: 3 pastores, 5 líneas de montos y sin convención. No se pide el nivel.
 	csrf := csrfOf(t, client, ts, "/importar")
-	resp := multipartPost(t, client, ts, "/importar", map[string]string{"csrf": csrf, "usd": "390.58", "cop": "9.41", "convencion": ""},
+	resp := importConfirmed(t, client, ts, map[string]string{"csrf": csrf, "usd": "390.58", "cop": "9.41", "convencion": ""},
 		"archivo", "enero.xlsx", uploadWith(t, "2026-01", map[string]float64{"M3": 100000, "K3": 500, "N3": 2, "M4": 40000, "M5": 70000}))
 	_ = resp.Body.Close()
 
@@ -385,7 +385,7 @@ func TestElInicioDiceCuantosPastoresYLaConvencionSoloSiHay(t *testing.T) {
 	}
 
 	csrf = csrfOf(t, client, ts, "/importar")
-	resp = multipartPost(t, client, ts, "/importar", map[string]string{"csrf": csrf, "usd": "390.58", "cop": "9.41", "convencion": "nation"}, "archivo", "febrero.xlsx", february)
+	resp = importConfirmed(t, client, ts, map[string]string{"csrf": csrf, "usd": "390.58", "cop": "9.41", "convencion": "nation"}, "archivo", "febrero.xlsx", february)
 	_ = resp.Body.Close()
 
 	if resp.StatusCode != http.StatusSeeOther || resp.Header.Get("Location") != "/meses/2026-02" {

@@ -44,6 +44,16 @@ func decimal(value *big.Rat) string {
 // ImportPlantilla guarda un mes leído de la plantilla de v4. Es todo o nada y repetible: importar el mismo mes
 // otra vez lo reemplaza. Un mes que ya vino del libro no se reemplaza.
 func (s *Store) ImportPlantilla(sheet *plantilla.Sheet, settings MonthSettings) error {
+	return s.importPlantilla(sheet, settings, false)
+}
+
+// CheckPlantilla corre la importación completa dentro de una transacción que siempre se deshace: dice si guardar
+// funcionaría, con los mismos errores, sin dejar nada escrito. Sirve para revisar antes de guardar.
+func (s *Store) CheckPlantilla(sheet *plantilla.Sheet, settings MonthSettings) error {
+	return s.importPlantilla(sheet, settings, true)
+}
+
+func (s *Store) importPlantilla(sheet *plantilla.Sheet, settings MonthSettings, dryRun bool) error {
 	if !monthShape.MatchString(settings.Month) {
 		return fmt.Errorf("el mes debe ser AAAA-MM: %q", settings.Month)
 	}
@@ -159,6 +169,10 @@ func (s *Store) ImportPlantilla(sheet *plantilla.Sheet, settings MonthSettings) 
 				}
 			}
 		}
+	}
+
+	if dryRun {
+		return nil
 	}
 
 	return tx.Commit()

@@ -2,6 +2,7 @@ package web
 
 import (
 	"embed"
+	"encoding/base64"
 	"errors"
 	"fmt"
 	"io"
@@ -718,9 +719,73 @@ func (s *Server) handleImportarPost(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	tmp, err := os.CreateTemp("", "safipuv-import-*.xlsx")
+	if err != nil {
+		s.renderError(w, r, http.StatusInternalServerError, "No se pudo crear el archivo temporal.")
+
+		return
+	}
+
+	defer func() { _ = os.Remove(tmp.Name()) }()
+
+	content, err := io.ReadAll(io.TeeReader(file, tmp))
+	if err != nil {
+		_ = tmp.Close()
+		s.addFlash(r, "error", "No se pudo copiar el archivo enviado.")
+		http.Redirect(w, r, "/importar", http.StatusSeeOther)
+
+		return
+	}
+
+	if err := tmp.Close(); err != nil {
+		s.renderError(w, r, http.StatusInternalServerError, "No se pudo cerrar el archivo temporal.")
+
+		return
+	}
+
+	options := importOptions(r, tmp.Name())
+
+	// Nada se guarda todavía: se lee la plantilla, se valida y se muestra lo que dirá la importación.
+	preview, err := app.PreviewPlantilla(s.cfg.Store, options)
+	if err != nil {
+		s.addFlash(r, "error", err.Error())
+		s.addFieldErrors(r, importFieldErrors(err))
+		http.Redirect(w, r, "/importar", http.StatusSeeOther)
+
+		return
+	}
+
+	s.render(w, r, "importar-revisar", importarRevisarData{
+		Base: s.base(r, "Revisar antes de guardar", "importar"), Label: app.MonthLabel(preview.Month), Preview: preview,
+		File: base64.StdEncoding.EncodeToString(content), Fields: importHiddenFields(r),
+	})
+}
+
+// handleImportarConfirmar guarda el mes que el tesorero acaba de revisar. El archivo vuelve en la propia página de
+// revisión y se valida otra vez entero: lo guardado es exactamente lo que se leyó, no lo que diga el navegador.
+func (s *Server) handleImportarConfirmar(w http.ResponseWriter, r *http.Request) {
+	if err := r.ParseForm(); err != nil {
+		http.Error(w, "No se pudo leer lo enviado: suba la plantilla de nuevo.", http.StatusBadRequest)
+
+		return
+	}
+
+	if !s.checkCSRF(r) {
+		http.Error(w, "Sesión inválida: vuelva a entrar con el código de acceso.", http.StatusForbidden)
+
+		return
+	}
+
+	content, err := base64.StdEncoding.DecodeString(r.FormValue("archivo64"))
+	if err != nil || len(content) == 0 {
+		s.addFlash(r, "error", "No se pudo recuperar la plantilla revisada: súbala de nuevo.")
+		http.Redirect(w, r, "/importar", http.StatusSeeOther)
+
+		return
+	}
+
 	// Copia de seguridad antes de importar: si algo sale mal, el tesorero puede restaurar.
-	copiasDir := s.copiesDir
-	if _, err := crearCopiaDeSeguridad(s.cfg.Store, copiasDir); err != nil {
+	if _, err := crearCopiaDeSeguridad(s.cfg.Store, s.copiesDir); err != nil {
 		s.renderError(w, r, http.StatusInternalServerError, "No se pudo hacer la copia de seguridad antes de importar.")
 
 		return
@@ -735,10 +800,9 @@ func (s *Server) handleImportarPost(w http.ResponseWriter, r *http.Request) {
 
 	defer func() { _ = os.Remove(tmp.Name()) }()
 
-	if _, err := io.Copy(tmp, file); err != nil {
+	if _, err := tmp.Write(content); err != nil {
 		_ = tmp.Close()
-		s.addFlash(r, "error", "No se pudo copiar el archivo enviado.")
-		http.Redirect(w, r, "/importar", http.StatusSeeOther)
+		s.renderError(w, r, http.StatusInternalServerError, "No se pudo copiar el archivo revisado.")
 
 		return
 	}
@@ -749,17 +813,7 @@ func (s *Server) handleImportarPost(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	options := app.PlantillaOptions{
-		File:       tmp.Name(),
-		Month:      strings.TrimSpace(r.FormValue("mes")),
-		USD:        strings.TrimSpace(r.FormValue("usd")),
-		COP:        strings.TrimSpace(r.FormValue("cop")),
-		Convention: r.FormValue("convencion"),
-		Levels:     composeLevels(r),
-		Names:      composeNames(r),
-	}
-
-	summary, err := app.ImportPlantilla(s.cfg.Store, options)
+	summary, err := app.ImportPlantilla(s.cfg.Store, importOptions(r, tmp.Name()))
 	if err != nil {
 		s.addFlash(r, "error", err.Error())
 		s.addFieldErrors(r, importFieldErrors(err))
@@ -776,6 +830,37 @@ func (s *Server) handleImportarPost(w http.ResponseWriter, r *http.Request) {
 	}
 
 	http.Redirect(w, r, "/meses/"+summary.Month, http.StatusSeeOther)
+}
+
+// importOptions arma las opciones de importación con lo que trae el formulario, que es lo mismo al subir y al confirmar.
+func importOptions(r *http.Request, file string) app.PlantillaOptions {
+	return app.PlantillaOptions{
+		File:       file,
+		Month:      strings.TrimSpace(r.FormValue("mes")),
+		USD:        strings.TrimSpace(r.FormValue("usd")),
+		COP:        strings.TrimSpace(r.FormValue("cop")),
+		Convention: r.FormValue("convencion"),
+		Levels:     composeLevels(r),
+		Names:      composeNames(r),
+	}
+}
+
+// importHiddenFields repite, como campos ocultos de la revisión, lo que el tesorero eligió al subir el archivo.
+func importHiddenFields(r *http.Request) []hiddenField {
+	names := []string{"mes", "usd", "cop", "convencion"}
+	for n := 1; n <= engine.TemplateSlots; n++ {
+		names = append(names, fmt.Sprintf("nombre%d", n), fmt.Sprintf("nivel%d", n))
+	}
+
+	fields := make([]hiddenField, 0, len(names))
+
+	for _, name := range names {
+		if value := r.FormValue(name); value != "" {
+			fields = append(fields, hiddenField{Name: name, Value: value})
+		}
+	}
+
+	return fields
 }
 
 // composeNames toma las descripciones de las casillas temporales de los campos nombre1 a nombre4 del formulario.

@@ -343,7 +343,7 @@ func TestImportarCreaCopiaDeSeguridad(t *testing.T) {
 
 	csrf := csrfOf(t, client, ts, "/importar")
 	content := sampleXLSX(t, "2026-12", "500 Bs por dólar y 5 pesos por bolívar", "COLECTA ESPECIAL", map[int]any{sample.Cell(0, 0): 1500})
-	resp := multipartPost(t, client, ts, "/importar", map[string]string{"csrf": csrf, "convencion": "nation"}, "archivo", "plantilla.xlsx", content)
+	resp := importConfirmed(t, client, ts, map[string]string{"csrf": csrf, "convencion": "nation"}, "archivo", "plantilla.xlsx", content)
 	_ = resp.Body.Close()
 	if resp.StatusCode != http.StatusSeeOther {
 		t.Fatalf("la importación debió redirigir: %d", resp.StatusCode)

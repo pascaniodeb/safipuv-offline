@@ -21,7 +21,7 @@ import (
 var templateFS embed.FS
 
 // pages son las plantillas de contenido; todas comparten templates/layout.html.
-var pages = []string{"acceso", "inicio", "mes", "contabilidad", "asientos", "anular-asiento", "cadena", "envios", "confirmar-envios", "emergencia", "revocar-emergencia", "identidad", "importar", "fondos", "fondo", "matriz", "unica", "copias", "salir", "salida", "panel", "record", "actualizaciones", "actualizando", "error"}
+var pages = []string{"acceso", "inicio", "mes", "contabilidad", "asientos", "anular-asiento", "cadena", "envios", "confirmar-envios", "emergencia", "revocar-emergencia", "identidad", "importar", "importar-revisar", "fondos", "fondo", "matriz", "unica", "copias", "salir", "salida", "panel", "record", "actualizaciones", "actualizando", "error"}
 
 // templates parseadas una vez al arrancar: cada página con el layout común.
 var templates = parseTemplates()
@@ -167,6 +167,17 @@ type revocarEmergenciaData struct {
 type importarData struct {
 	Base  baseData
 	Slots []int // las casillas de ofrenda temporal: 1 a 4
+}
+
+// hiddenField es un campo oculto de un formulario que repite una elección ya hecha.
+type hiddenField struct{ Name, Value string }
+
+type importarRevisarData struct {
+	Base    baseData
+	Label   string
+	Preview *app.ImportPreview
+	File    string // la plantilla revisada, en base64, para grabarla sin volver a subirla
+	Fields  []hiddenField
 }
 
 type fondosData struct {

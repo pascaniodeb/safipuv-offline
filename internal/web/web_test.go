@@ -3,6 +3,7 @@ package web
 import (
 	"bytes"
 	"fmt"
+	"html"
 	"io"
 	"math/big"
 	"mime/multipart"
@@ -561,6 +562,38 @@ func sampleXLSX(t *testing.T, month, rates string, groupName string, amounts map
 	return content
 }
 
+// importConfirmed recorre el camino real del tesorero: sube la plantilla, ve la revisión (que no guarda nada) y confirma
+// con los campos ocultos tal como la página los entrega.
+func importConfirmed(t *testing.T, client *http.Client, ts *httptest.Server, fields map[string]string, fileField, fileName string, content []byte) *http.Response {
+	t.Helper()
+
+	review := multipartPost(t, client, ts, "/importar", fields, fileField, fileName, content)
+	page := body(t, review)
+
+	if review.StatusCode != http.StatusOK || !strings.Contains(page, "Revise antes de guardar") {
+		t.Fatalf("la subida debía mostrar la revisión: %d\n%s", review.StatusCode, page)
+	}
+
+	form := map[string]string{}
+	for _, match := range regexp.MustCompile(`<input type="hidden" name="([^"]+)" value="([^"]*)">`).FindAllStringSubmatch(page, -1) {
+		form[match[1]] = html.UnescapeString(match[2])
+	}
+
+	return postEncoded(t, client, ts, "/importar/confirmar", ts.URL, form)
+}
+
+// postEncoded envía un formulario codificado como lo hace un navegador (postForm no codifica los valores).
+func postEncoded(t *testing.T, client *http.Client, ts *httptest.Server, path, origin string, values map[string]string) *http.Response {
+	t.Helper()
+
+	form := url.Values{}
+	for key, value := range values {
+		form.Set(key, value)
+	}
+
+	return do(t, client, http.MethodPost, ts.URL+path, strings.NewReader(form.Encode()), "application/x-www-form-urlencoded", origin)
+}
+
 func TestImportarFlujoCompleto(t *testing.T) {
 	_, ts := newServer(t, seedDB(t))
 	client := newClient(t)
@@ -572,7 +605,7 @@ func TestImportarFlujoCompleto(t *testing.T) {
 	// Importación correcta: crea el mes 2026-12 y redirige a su reporte.
 	content := sampleXLSX(t, "2026-12", "500 Bs por dólar y 5 pesos por bolívar", "COLECTA ESPECIAL", map[int]any{sample.Cell(0, 0): 1500, sample.Cell(7, 0): 200})
 
-	resp := multipartPost(t, client, ts, "/importar", map[string]string{"csrf": csrf, "convencion": "nation", "nivel1": "sector"}, "archivo", "plantilla.xlsx", content)
+	resp := importConfirmed(t, client, ts, map[string]string{"csrf": csrf, "convencion": "nation", "nivel1": "sector"}, "archivo", "plantilla.xlsx", content)
 	_ = resp.Body.Close()
 
 	if resp.StatusCode != http.StatusSeeOther || resp.Header.Get("Location") != "/meses/2026-12" {
@@ -588,7 +621,7 @@ func TestImportarFlujoCompleto(t *testing.T) {
 
 	// Reimportar lo mismo: todo sin cambios.
 	csrf = csrfOf(t, client, ts, "/importar")
-	resp = multipartPost(t, client, ts, "/importar", map[string]string{"csrf": csrf, "convencion": "nation", "nivel1": "sector"}, "archivo", "plantilla.xlsx", content)
+	resp = importConfirmed(t, client, ts, map[string]string{"csrf": csrf, "convencion": "nation", "nivel1": "sector"}, "archivo", "plantilla.xlsx", content)
 	_ = resp.Body.Close()
 
 	page = body(t, get(t, client, ts.URL+"/meses/2026-12"))
@@ -599,7 +632,7 @@ func TestImportarFlujoCompleto(t *testing.T) {
 	// Reimportar con un monto cambiado: un actualizado.
 	changed := sampleXLSX(t, "2026-12", "500 Bs por dólar y 5 pesos por bolívar", "COLECTA ESPECIAL", map[int]any{sample.Cell(0, 0): 1600, sample.Cell(7, 0): 200})
 	csrf = csrfOf(t, client, ts, "/importar")
-	resp = multipartPost(t, client, ts, "/importar", map[string]string{"csrf": csrf, "convencion": "nation", "nivel1": "sector"}, "archivo", "plantilla.xlsx", changed)
+	resp = importConfirmed(t, client, ts, map[string]string{"csrf": csrf, "convencion": "nation", "nivel1": "sector"}, "archivo", "plantilla.xlsx", changed)
 	_ = resp.Body.Close()
 
 	page = body(t, get(t, client, ts.URL+"/meses/2026-12"))
