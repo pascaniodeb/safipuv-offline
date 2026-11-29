@@ -7,7 +7,9 @@ import (
 	"net/http"
 	"os"
 	"strings"
+	"time"
 
+	"github.com/pascaniodeb/safipuv-offline/contabilidad"
 	"github.com/pascaniodeb/safipuv-offline/internal/app"
 	"github.com/pascaniodeb/safipuv-offline/store"
 )
@@ -33,16 +35,45 @@ func (s *Server) handlePlantillaReportes(w http.ResponseWriter, r *http.Request)
 	writeExcelTemplate(w, data, name)
 }
 
-// handlePlantillaAsientos descarga la plantilla para importar asientos de contabilidad.
+// handlePlantillaAsientos descarga la hoja oficial de contabilidad en blanco, con las fechas del mes si se pide uno
+// (?mes=AAAA-MM): es la misma hoja que se exporta y la que se importa.
 func (s *Server) handlePlantillaAsientos(w http.ResponseWriter, r *http.Request) {
-	data, err := app.AccountingTemplate()
+	month := r.URL.Query().Get("mes")
+	if month == "" || !monthShape.MatchString(month) {
+		writeExcelTemplate(w, accountingTemplate, "contabilidad-sectorial.xlsx")
+
+		return
+	}
+
+	first, err := time.Parse("2006-01", month)
+	if err != nil {
+		writeExcelTemplate(w, accountingTemplate, "contabilidad-sectorial.xlsx")
+
+		return
+	}
+
+	data, err := excelFromTemplate(s.cfg.DataDir, accountingTemplate, func(templatePath string) ([]byte, error) {
+		out, err := os.CreateTemp(s.cfg.DataDir, "safipuv-hoja-*.xlsx")
+		if err != nil {
+			return nil, err
+		}
+
+		defer func() { _ = os.Remove(out.Name()) }()
+		_ = out.Close()
+
+		if err := contabilidad.Write(templatePath, out.Name(), contabilidad.Statement{From: first, To: first.AddDate(0, 1, -1)}); err != nil {
+			return nil, err
+		}
+
+		return os.ReadFile(out.Name())
+	})
 	if err != nil {
 		s.renderError(w, r, http.StatusInternalServerError, err.Error())
 
 		return
 	}
 
-	writeExcelTemplate(w, data, "plantilla-contabilidad.xlsx")
+	writeExcelTemplate(w, data, "contabilidad-sectorial-"+month+".xlsx")
 }
 
 // handleAsientosImportar registra los asientos de la plantilla de contabilidad en el mes: todos o ninguno.
@@ -143,13 +174,22 @@ func (s *Server) handleAsientosImportar(w http.ResponseWriter, r *http.Request) 
 			shown = append(append([]string{}, shown[:maxProblemsShown]...), fmt.Sprintf("… y %d problemas más.", len(result.Problems)-maxProblemsShown))
 		}
 
-		s.addFlash(r, "error", fmt.Sprintf("No se importó nada: hay %d filas con problemas. Corríjalas y vuelva a subir el archivo.", len(result.Problems)))
+		s.addFlash(r, "error", fmt.Sprintf("No se importó nada: hay %d cuentas con problemas. Corríjalas y vuelva a subir la hoja.", len(result.Problems)))
 		s.addFieldErrors(r, map[string]string{"archivo": strings.Join(shown, "\n")})
 		http.Redirect(w, r, back, http.StatusSeeOther)
 
 		return
 	}
 
-	s.addFlash(r, "ok", fmt.Sprintf("Se registraron %d asientos.", result.Count))
+	message := fmt.Sprintf("Se registraron %d egresos.", result.Count)
+	if result.Count == 1 {
+		message = "Se registró 1 egreso."
+	}
+
+	if result.IgnoredIncome > 0 {
+		message += fmt.Sprintf(" Los ingresos de la hoja (%d cuentas) no se registran: ya se calculan solos con los reportes.", result.IgnoredIncome)
+	}
+
+	s.addFlash(r, "ok", message)
 	http.Redirect(w, r, back, http.StatusSeeOther)
 }

@@ -3,16 +3,18 @@ package web
 import (
 	"bytes"
 	"io"
+	"math/big"
 	"net/http"
 	"os"
 	"path/filepath"
 	"regexp"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/xuri/excelize/v2"
 
-	"github.com/pascaniodeb/safipuv-offline/internal/app"
+	"github.com/pascaniodeb/safipuv-offline/contabilidad"
 	"github.com/pascaniodeb/safipuv-offline/plantilla"
 )
 
@@ -84,13 +86,13 @@ func TestDescargarLaPlantillaDeReportesConLosPastoresDelUltimoMes(t *testing.T) 
 	}
 }
 
-func TestDescargarLaPlantillaDeContabilidad(t *testing.T) {
+func TestDescargarLaHojaOficialDeContabilidad(t *testing.T) {
 	_, ts := newServer(t, seedDB(t))
 	client := newClient(t)
 	login(t, client, ts)
 
 	resp, data := bajar(t, client, ts.URL+"/plantillas/contabilidad.xlsx")
-	if resp.StatusCode != http.StatusOK || resp.Header.Get("Content-Type") != excelMIME || !strings.Contains(resp.Header.Get("Content-Disposition"), "plantilla-contabilidad.xlsx") {
+	if resp.StatusCode != http.StatusOK || resp.Header.Get("Content-Type") != excelMIME || !strings.Contains(resp.Header.Get("Content-Disposition"), "contabilidad-sectorial.xlsx") {
 		t.Fatalf("la descarga no es la esperada: %d %q %q", resp.StatusCode, resp.Header.Get("Content-Type"), resp.Header.Get("Content-Disposition"))
 	}
 
@@ -106,48 +108,63 @@ func TestDescargarLaPlantillaDeContabilidad(t *testing.T) {
 
 	defer func() { _ = file.Close() }()
 
-	if got, _ := file.GetCellValue("ASIENTOS", "E1"); got != "BOLÍVARES" {
-		t.Errorf("encabezado inesperado: %q", got)
+	if sheets := file.GetSheetList(); len(sheets) != 1 {
+		t.Errorf("la hoja de contabilidad debía ser de una sola hoja: %v", sheets)
+	}
+
+	if got, _ := file.GetCellValue("Contabilidad Mensual", "A1"); got != "CONTABILIDAD MENSUAL" {
+		t.Errorf("título inesperado: %q", got)
+	}
+
+	// Con ?mes la hoja ya trae las fechas del mes.
+	resp, data = bajar(t, client, ts.URL+"/plantillas/contabilidad.xlsx?mes=2026-11")
+	if resp.StatusCode != http.StatusOK || !strings.Contains(resp.Header.Get("Content-Disposition"), "contabilidad-sectorial-2026-11.xlsx") {
+		t.Fatalf("la descarga del mes no es la esperada: %d %q", resp.StatusCode, resp.Header.Get("Content-Disposition"))
+	}
+
+	dated := filepath.Join(t.TempDir(), "n.xlsx")
+	if err := os.WriteFile(dated, data, 0o600); err != nil {
+		t.Fatal(err)
+	}
+
+	read, err := contabilidad.Read(dated)
+	if err != nil || read.From.Format("2006-01-02") != "2026-11-01" || read.To.Format("2006-01-02") != "2026-11-30" {
+		t.Errorf("la hoja del mes debía traer sus fechas: %+v %v", read, err)
 	}
 }
 
-func accountingFile(t *testing.T, rows [][]any) []byte {
+// accountingFile llena la hoja oficial de contabilidad de noviembre de 2026 con las líneas dadas.
+func accountingFile(t *testing.T, lines ...contabilidad.Line) []byte {
 	t.Helper()
 
-	data, err := app.AccountingTemplate()
+	dir := t.TempDir()
+	template := filepath.Join(dir, "plantilla.xlsx")
+
+	if err := os.WriteFile(template, accountingTemplate, 0o600); err != nil {
+		t.Fatal(err)
+	}
+
+	out := filepath.Join(dir, "hoja.xlsx")
+	statement := contabilidad.Statement{
+		From: time.Date(2026, 11, 1, 0, 0, 0, 0, time.UTC), To: time.Date(2026, 11, 30, 0, 0, 0, 0, time.UTC), Lines: lines,
+	}
+
+	if err := contabilidad.Write(template, out, statement); err != nil {
+		t.Fatal(err)
+	}
+
+	data, err := os.ReadFile(out)
 	if err != nil {
 		t.Fatal(err)
 	}
 
-	path := filepath.Join(t.TempDir(), "a.xlsx")
-	if err := os.WriteFile(path, data, 0o600); err != nil {
-		t.Fatal(err)
-	}
+	return data
+}
 
-	file, err := excelize.OpenFile(path)
-	if err != nil {
-		t.Fatal(err)
-	}
+func cop(text string) *big.Rat {
+	value, _ := new(big.Rat).SetString(text)
 
-	for i, row := range rows {
-		for col, value := range row {
-			cell, _ := excelize.CoordinatesToCellName(col+1, i+2)
-			_ = file.SetCellValue("ASIENTOS", cell, value)
-		}
-	}
-
-	if err := file.Save(); err != nil {
-		t.Fatal(err)
-	}
-
-	_ = file.Close()
-
-	out, err := os.ReadFile(path)
-	if err != nil {
-		t.Fatal(err)
-	}
-
-	return out
+	return value
 }
 
 func TestImportarAsientosDesdeLaPantalla(t *testing.T) {
@@ -159,14 +176,14 @@ func TestImportarAsientosDesdeLaPantalla(t *testing.T) {
 	csrf := csrfOf(t, client, ts, "/meses/2026-11/asientos")
 
 	page := body(t, get(t, client, ts.URL+"/meses/2026-11/asientos"))
-	for _, want := range []string{"Importar asientos desde Excel", "/plantillas/contabilidad.xlsx", `action="/meses/2026-11/asientos/importar"`} {
+	for _, want := range []string{"Importar los egresos desde Excel", "/plantillas/contabilidad.xlsx?mes=2026-11", "Importar egresos", `action="/meses/2026-11/asientos/importar"`} {
 		if !strings.Contains(page, want) {
 			t.Errorf("la pantalla debía contener %q", want)
 		}
 	}
 
 	// Con un error: no se guarda nada y se dice la fila.
-	bad := accountingFile(t, [][]any{{"E-121", "15/11/2026", "Bien", "R1", 100, 0, 0}, {"X-1", "", "Cuenta mala", "", 5, 0, 0}})
+	bad := accountingFile(t, contabilidad.Line{Code: "E-121", Reference: "R1", COP: cop("100")}, contabilidad.Line{Code: "E-122", COP: cop("-5")})
 	resp := multipartPost(t, client, ts, "/meses/2026-11/asientos/importar", map[string]string{"csrf": csrf}, "archivo", "asientos.xlsx", bad)
 	_ = resp.Body.Close()
 
@@ -179,12 +196,12 @@ func TestImportarAsientosDesdeLaPantalla(t *testing.T) {
 	}
 
 	page = body(t, get(t, client, ts.URL+"/meses/2026-11/asientos"))
-	if !strings.Contains(page, "Fila 3:") || !strings.Contains(page, "no se importó nada") && !strings.Contains(page, "No se importó nada") {
-		t.Errorf("debía decir qué fila falló:\n%s", page)
+	if !strings.Contains(page, "E-122:") || !strings.Contains(page, "No se importó nada") {
+		t.Errorf("debía decir qué cuenta falló:\n%s", page)
 	}
 
 	// Todo bien: se registran.
-	good := accountingFile(t, [][]any{{"E-121", "15/11/2026", "Pago", "R1", 100, 0, 0}, {"E-122", "", "Pago regional", "R2", "50,25", "", ""}})
+	good := accountingFile(t, contabilidad.Line{Code: "E-121", Reference: "R1", COP: cop("100")}, contabilidad.Line{Code: "E-122", Reference: "R2", VES: cop("50.25")}, contabilidad.Line{Code: "I-101", COP: cop("999")})
 	csrf = csrfOf(t, client, ts, "/meses/2026-11/asientos")
 	resp = multipartPost(t, client, ts, "/meses/2026-11/asientos/importar", map[string]string{"csrf": csrf}, "archivo", "asientos.xlsx", good)
 	_ = resp.Body.Close()

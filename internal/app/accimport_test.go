@@ -1,157 +1,135 @@
 package app
 
 import (
+	"math/big"
 	"os"
 	"path/filepath"
 	"strings"
 	"testing"
+	"time"
 
-	"github.com/xuri/excelize/v2"
+	"github.com/pascaniodeb/safipuv-offline/contabilidad"
+	"github.com/pascaniodeb/safipuv-offline/internal/sample"
+	"github.com/pascaniodeb/safipuv-offline/legacy"
+	"github.com/pascaniodeb/safipuv-offline/store"
 )
 
-// writeEntries arma un archivo con la hoja ASIENTOS de la plantilla de contabilidad y las filas dadas.
-func writeEntries(t *testing.T, rows [][]any) string {
+func ratText(text string) *big.Rat {
+	value, _ := new(big.Rat).SetString(text)
+
+	return value
+}
+
+// officialSheet llena la hoja oficial de contabilidad con las líneas dadas, igual que la exporta el programa.
+func officialSheet(t *testing.T, from, to string, lines ...contabilidad.Line) string {
 	t.Helper()
 
-	data, err := AccountingTemplate()
-	if err != nil {
+	dir := t.TempDir()
+	template := filepath.Join(dir, "plantilla.xlsx")
+	sample.WriteAccounting(t, template, legacy.V4SectorCodes())
+
+	statement := contabilidad.Statement{Lines: lines}
+
+	if from != "" {
+		first, _ := time.Parse("2006-01-02", from)
+		statement.From = first
+	}
+
+	if to != "" {
+		last, _ := time.Parse("2006-01-02", to)
+		statement.To = last
+	}
+
+	out := filepath.Join(dir, "hoja.xlsx")
+	if err := contabilidad.Write(template, out, statement); err != nil {
 		t.Fatal(err)
 	}
 
-	path := filepath.Join(t.TempDir(), "asientos.xlsx")
-	if err := os.WriteFile(path, data, 0o600); err != nil {
-		t.Fatal(err)
-	}
-
-	file, err := excelize.OpenFile(path)
-	if err != nil {
-		t.Fatal(err)
-	}
-
-	for i, row := range rows {
-		for col, value := range row {
-			cell, _ := excelize.CoordinatesToCellName(col+1, i+2)
-			if err := file.SetCellValue("ASIENTOS", cell, value); err != nil {
-				t.Fatal(err)
-			}
-		}
-	}
-
-	if err := file.Save(); err != nil {
-		t.Fatal(err)
-	}
-
-	_ = file.Close()
-
-	return path
+	return out
 }
 
-func TestLaPlantillaDeContabilidadTraeHojasYCuentas(t *testing.T) {
-	data, err := AccountingTemplate()
-	if err != nil {
-		t.Fatal(err)
-	}
+func monthDB(t *testing.T) *store.Store {
+	t.Helper()
 
-	path := filepath.Join(t.TempDir(), "p.xlsx")
-	if err := os.WriteFile(path, data, 0o600); err != nil {
-		t.Fatal(err)
-	}
-
-	file, err := excelize.OpenFile(path)
-	if err != nil {
-		t.Fatal(err)
-	}
-
-	defer func() { _ = file.Close() }()
-
-	for _, name := range []string{"ASIENTOS", "INSTRUCCIONES", "CUENTAS"} {
-		if idx, _ := file.GetSheetIndex(name); idx < 0 {
-			t.Errorf("falta la hoja %s", name)
-		}
-	}
-
-	if got, _ := file.GetCellValue("ASIENTOS", "A1"); got != "CÓDIGO" {
-		t.Errorf("encabezado: %q", got)
-	}
-
-	if first, _ := file.GetCellValue("CUENTAS", "A1"); first != "I-101" {
-		t.Errorf("la primera cuenta asentable debía ser I-101 (la apertura no se asienta): %q", first)
-	}
-
-	if name, _ := file.GetCellValue("CUENTAS", "B1"); name != "Diezmos" {
-		t.Errorf("la lista debía traer el nombre de la cuenta: %q", name)
-	}
-}
-
-func TestImportarAsientosRegistraTodosYSoloSiTodosSonValidos(t *testing.T) {
 	db := openDB(t)
 	if _, err := ImportPlantilla(db, PlantillaOptions{File: writeSample(t, "2026-11", 1000), Convention: "nation"}); err != nil {
 		t.Fatal(err)
 	}
 
-	good := writeEntries(t, [][]any{
-		{"E-121", "15/11/2026", "Pago de la deducción distrital", "REF-1", 1234.56, 0, 0},
-		{"E-122 · Deducción regional", "2026-11-20", "Pago regional", "REF-2", "1.000,50", "", ""},
-		{"i-108", 46351, "", "", 0.1 + 0.2, 5, ""}, // ruido de coma flotante y fecha como número de Excel
-		{}, // fila en blanco: se ignora
-	})
+	return db
+}
 
-	result, err := ImportPostings(db, "2026-11", good)
-	if err != nil || result.Count != 3 || len(result.Problems) != 0 {
-		t.Fatalf("debían registrarse 3 asientos: %+v %v", result, err)
+func TestImportarEgresosRegistraSoloLosEgresosYIgnoraLosIngresos(t *testing.T) {
+	db := monthDB(t)
+
+	path := officialSheet(t, "2026-11-01", "2026-11-30",
+		contabilidad.Line{Code: "I-100", Reference: "-", VES: ratText("118"), USD: ratText("17.26"), COP: ratText("16797700.87")},
+		contabilidad.Line{Code: "I-101", COP: ratText("5714703.07")},
+		contabilidad.Line{Code: "I-103", USD: ratText("340.8")},
+		contabilidad.Line{Code: "E-121", Reference: "47460", COP: ratText("448000")},
+		contabilidad.Line{Code: "E-123", Reference: "TRANSF-9", USD: ratText("1398"), VES: ratText("10.5")},
+	)
+
+	result, err := ImportPostings(db, "2026-11", path)
+	if err != nil || result.Count != 2 || len(result.Problems) != 0 {
+		t.Fatalf("debían registrarse 2 egresos: %+v %v", result, err)
+	}
+
+	if result.IgnoredIncome != 2 {
+		t.Errorf("debían ignorarse 2 cuentas de ingreso (la apertura no cuenta): %d", result.IgnoredIncome)
 	}
 
 	postings, err := db.Postings("2026-11")
-	if err != nil || len(postings) != 3 {
-		t.Fatalf("debían quedar 3 asientos guardados: %d %v", len(postings), err)
+	if err != nil || len(postings) != 2 {
+		t.Fatalf("debían quedar 2 asientos: %d %v", len(postings), err)
 	}
 
-	if postings[0].Code != "E-121" || postings[0].Date != "2026-11-15" || postings[0].Amount.VES.FloatString(2) != "1234.56" {
-		t.Errorf("primer asiento: %+v", postings[0])
+	first, second := postings[0], postings[1]
+	if first.Code != "E-121" || first.Date != "2026-11-30" || first.Reference != "47460" || first.Concept != AccountName("E-121") || first.Amount.COP.FloatString(2) != "448000.00" || first.Amount.VES.Sign() != 0 {
+		t.Errorf("primer egreso: %+v", first)
 	}
 
-	if postings[1].Code != "E-122" || postings[1].Amount.VES.FloatString(2) != "1000.50" {
-		t.Errorf("segundo asiento: %+v", postings[1])
-	}
-
-	if postings[2].Amount.VES.FloatString(2) != "0.30" || postings[2].Amount.USD.FloatString(2) != "5.00" {
-		t.Errorf("el ruido de coma flotante debía quedar en 0,30: %+v", postings[2])
+	if second.Code != "E-123" || second.Amount.USD.FloatString(2) != "1398.00" || second.Amount.VES.FloatString(2) != "10.50" || second.Amount.COP.Sign() != 0 {
+		t.Errorf("segundo egreso: %+v", second)
 	}
 }
 
-func TestImportarAsientosConErroresNoGuardaNadaYDiceLasFilas(t *testing.T) {
-	db := openDB(t)
-	if _, err := ImportPlantilla(db, PlantillaOptions{File: writeSample(t, "2026-11", 1000), Convention: "nation"}); err != nil {
-		t.Fatal(err)
+func TestImportarEgresosUsaElUltimoDiaDelMesSiLaHojaNoTraeFechas(t *testing.T) {
+	db := monthDB(t)
+
+	result, err := ImportPostings(db, "2026-11", officialSheet(t, "", "", contabilidad.Line{Code: "E-121", COP: ratText("1000")}))
+	if err != nil || result.Count != 1 {
+		t.Fatalf("debía registrarse 1 egreso: %+v %v", result, err)
 	}
 
-	bad := writeEntries(t, [][]any{
-		{"E-121", "15/11/2026", "Bien", "", 100, 0, 0},
-		{"X-999", "15/11/2026", "Cuenta inventada", "", 100, 0, 0},
-		{"E-121", "15/12/2026", "Fecha de otro mes", "", 100, 0, 0},
-		{"E-121", "no es fecha", "Fecha mala", "", 100, 0, 0},
-		{"E-121", "", "Monto con tres decimales", "", 1.234, 0, 0},
-		{"E-121", "", "Sin montos", "", 0, 0, 0},
-		{"E-121", "", "Monto negativo", "", -5, 0, 0},
-		{"E-121", "", "Texto en el monto", "", "mucho", 0, 0},
-		{"I-100", "", "La apertura no se asienta", "", 100, 0, 0},
-	})
+	if postings, _ := db.Postings("2026-11"); len(postings) != 1 || postings[0].Date != "2026-11-30" {
+		t.Errorf("sin fechas debía asentarse el último día del mes: %+v", postings)
+	}
+}
 
-	result, err := ImportPostings(db, "2026-11", bad)
+func TestImportarEgresosConErroresNoGuardaNadaYDiceLaCuenta(t *testing.T) {
+	db := monthDB(t)
+
+	path := officialSheet(t, "2026-11-01", "2026-11-30",
+		contabilidad.Line{Code: "E-121", COP: ratText("100")},
+		contabilidad.Line{Code: "E-122", COP: ratText("-5")},
+		contabilidad.Line{Code: "E-123", USD: ratText("1.234")},
+	)
+
+	result, err := ImportPostings(db, "2026-11", path)
 	if err != nil || result.Count != 0 {
 		t.Fatalf("con errores no debía registrarse nada: %+v %v", result, err)
 	}
 
 	joined := strings.Join(result.Problems, "\n")
-
-	for _, want := range []string{"Fila 3:", "Fila 5:", "Fila 6:", "Fila 7:", "Fila 8:", "Fila 9:", "Fila 10:", "no se puede asentar", "no está en su mes", "fecha inválida", "más de dos decimales", "ningún monto", "negativos", "monto inválido"} {
+	for _, want := range []string{"E-122:", "E-123:", "negativos", "más de dos decimales"} {
 		if !strings.Contains(joined, want) {
 			t.Errorf("faltó %q en los problemas:\n%s", want, joined)
 		}
 	}
 
-	if strings.Contains(joined, "Fila 2:") {
-		t.Error("la fila 2 estaba bien y no debía salir como problema")
+	if strings.Contains(joined, "E-121:") {
+		t.Error("E-121 estaba bien y no debía salir como problema")
 	}
 
 	if postings, _ := db.Postings("2026-11"); len(postings) != 0 {
@@ -159,13 +137,10 @@ func TestImportarAsientosConErroresNoGuardaNadaYDiceLasFilas(t *testing.T) {
 	}
 }
 
-func TestImportarAsientosRechazaUnArchivoQueNoEsLaPlantilla(t *testing.T) {
-	db := openDB(t)
-	if _, err := ImportPlantilla(db, PlantillaOptions{File: writeSample(t, "2026-11", 1000), Convention: "nation"}); err != nil {
-		t.Fatal(err)
-	}
+func TestImportarEgresosRechazaLoQueNoEsLaHojaDelMes(t *testing.T) {
+	db := monthDB(t)
 
-	// La plantilla de reportes no es la de contabilidad.
+	// La plantilla de reportes no es la hoja de contabilidad.
 	if _, err := ImportPostings(db, "2026-11", writeSample(t, "2026-11", 1000)); err == nil {
 		t.Error("un archivo de otra plantilla debía rechazarse")
 	}
@@ -174,16 +149,38 @@ func TestImportarAsientosRechazaUnArchivoQueNoEsLaPlantilla(t *testing.T) {
 		t.Error("un archivo inexistente debía rechazarse")
 	}
 
-	if _, err := ImportPostings(db, "no-es-mes", writeEntries(t, nil)); err == nil {
+	egreso := contabilidad.Line{Code: "E-121", COP: ratText("100")}
+
+	if _, err := ImportPostings(db, "no-es-mes", officialSheet(t, "2026-11-01", "2026-11-30", egreso)); err == nil {
 		t.Error("un mes inválido debía rechazarse")
 	}
 
-	if _, err := ImportPostings(db, "2026-11", writeEntries(t, nil)); err == nil {
-		t.Error("una plantilla sin asientos debía avisar que no trae ninguno")
+	// Una hoja de otro mes que el elegido se rechaza, con los dos meses en el mensaje.
+	_, err := ImportPostings(db, "2026-11", officialSheet(t, "2026-12-01", "2026-12-31", egreso))
+	if err == nil || !strings.Contains(err.Error(), "diciembre de 2026") || !strings.Contains(err.Error(), "noviembre de 2026") {
+		t.Errorf("una hoja de otro mes debía rechazarse nombrando los dos meses: %v", err)
+	}
+
+	// Sin egresos (solo ingresos) no hay nada que registrar.
+	if _, err := ImportPostings(db, "2026-11", officialSheet(t, "2026-11-01", "2026-11-30", contabilidad.Line{Code: "I-101", COP: ratText("100")})); err == nil {
+		t.Error("una hoja sin egresos debía avisar que no trae ninguno")
 	}
 
 	// Un mes que no existe en la base.
-	if result, err := ImportPostings(db, "2027-05", writeEntries(t, [][]any{{"E-121", "", "x", "", 10, 0, 0}})); err != nil || len(result.Problems) == 0 {
+	if result, err := ImportPostings(db, "2027-05", officialSheet(t, "2027-05-01", "2027-05-31", egreso)); err != nil || len(result.Problems) == 0 {
 		t.Errorf("un mes inexistente debía dar un problema claro: %+v %v", result, err)
+	}
+}
+
+func TestLaHojaOficialSeLeeIgualQueSeEscribe(t *testing.T) {
+	path := officialSheet(t, "2026-11-01", "2026-11-30", contabilidad.Line{Code: "E-134", Reference: "2 RECIBOS", COP: ratText("250000")})
+
+	if _, err := os.Stat(path); err != nil {
+		t.Fatal(err)
+	}
+
+	read, err := contabilidad.Read(path)
+	if err != nil || len(read.Lines) != 1 || read.Lines[0].Code != "E-134" || read.Lines[0].COP.Cmp(ratText("250000")) != 0 {
+		t.Errorf("la hoja debía leerse igual que se escribió: %+v %v", read, err)
 	}
 }

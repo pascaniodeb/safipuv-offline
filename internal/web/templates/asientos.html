@@ -42,17 +42,17 @@
 </section>
 
 <section class="panel">
-  <h2>Importar asientos desde Excel</h2>
-  <p class="sub">Descargue la plantilla de contabilidad, llénela con los asientos de {{.Label}} y súbala: se registran todos o ninguno.</p>
-  <p><a class="boton" href="/plantillas/contabilidad.xlsx">Descargar plantilla de contabilidad</a></p>
+  <h2>Importar los egresos desde Excel</h2>
+  <p class="sub">Use la hoja de contabilidad (la misma que descarga al final del mes), con los egresos de {{.Label}} en su columna: se registran todos o ninguno. Los ingresos no hacen falta, ya se calculan solos.</p>
+  <p><a class="boton" href="/plantillas/contabilidad.xlsx?mes={{.Mes}}">Descargar la hoja de contabilidad</a></p>
   <form method="post" action="/meses/{{.Mes}}/asientos/importar" enctype="multipart/form-data" class="formulario">
     <input type="hidden" name="csrf" value="{{.Base.CSRF}}">
     <div class="campo">
-      <label for="archivo-asientos">Plantilla llena (.xlsx)</label>
+      <label for="archivo-asientos">Hoja llena (.xlsx)</label>
       <input id="archivo-asientos" type="file" name="archivo" accept=".xlsx" required aria-invalid="{{if fieldError .Base "archivo"}}true{{else}}false{{end}}"{{if fieldError .Base "archivo"}} aria-describedby="error-archivo"{{end}}>
       {{with fieldError .Base "archivo"}}<p class="error-campo error-lista" id="error-archivo" role="alert">{{.}}</p>{{end}}
     </div>
-    <button class="boton boton-principal" type="submit">Importar asientos</button>
+    <button class="boton boton-principal" type="submit">Importar egresos</button>
   </form>
 </section>
 
