@@ -118,6 +118,10 @@ func (s *Store) DeductionPayments(month string) ([]DeductionPaymentRow, error) {
 // supera lo debido (se paga en partes, nunca de más ni compensando entre monedas). El asiento lleva solo las monedas
 // pagadas. date (AAAA-MM-DD) y reference son opcionales.
 func (s *Store) RecordDeductionPayment(month string, level engine.Level, date, reference string, lines []PaymentLine, owed map[string]*big.Rat) (int64, error) {
+	if err := s.guardOpen(month); err != nil {
+		return 0, err
+	}
+
 	code, err := DeductionAccount(level)
 	if err != nil {
 		return 0, err

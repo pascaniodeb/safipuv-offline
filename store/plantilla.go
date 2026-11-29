@@ -54,6 +54,10 @@ func (s *Store) CheckPlantilla(sheet *plantilla.Sheet, settings MonthSettings) e
 }
 
 func (s *Store) importPlantilla(sheet *plantilla.Sheet, settings MonthSettings, dryRun bool) error {
+	if err := s.guardOpen(settings.Month); err != nil {
+		return err
+	}
+
 	if !monthShape.MatchString(settings.Month) {
 		return fmt.Errorf("el mes debe ser AAAA-MM: %q", settings.Month)
 	}

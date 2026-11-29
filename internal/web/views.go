@@ -21,7 +21,7 @@ import (
 var templateFS embed.FS
 
 // pages son las plantillas de contenido; todas comparten templates/layout.html.
-var pages = []string{"acceso", "inicio", "mes", "contabilidad", "asientos", "anular-asiento", "cadena", "envios", "confirmar-envios", "emergencia", "revocar-emergencia", "identidad", "importar", "importar-revisar", "fondos", "fondo", "matriz", "unica", "copias", "salir", "salida", "panel", "record", "actualizaciones", "actualizando", "error"}
+var pages = []string{"acceso", "inicio", "mes", "contabilidad", "asientos", "anular-asiento", "cadena", "envios", "confirmar-envios", "emergencia", "revocar-emergencia", "identidad", "importar", "importar-revisar", "cierre", "fondos", "fondo", "matriz", "unica", "copias", "salir", "salida", "panel", "record", "actualizaciones", "actualizando", "error"}
 
 // templates parseadas una vez al arrancar: cada página con el layout común.
 var templates = parseTemplates()
@@ -179,6 +179,16 @@ type importarRevisarData struct {
 	Preview *app.ImportPreview
 	File    string // la plantilla revisada, en base64, para grabarla sin volver a subirla
 	Fields  []hiddenField
+}
+
+type cierreData struct {
+	Base     baseData
+	Mes      string
+	Label    string
+	Section  string
+	Book     bool
+	Review   *app.CloseReview
+	ClosedOn string // cuándo se cerró, en español; vacío si está abierto
 }
 
 type fondosData struct {

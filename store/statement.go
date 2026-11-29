@@ -139,6 +139,10 @@ func (c cleanPosting) args() []any {
 // negativos y nunca en un mes del libro (su contabilidad se escribió allá y no se reconstruye). Si trae fecha, debe
 // ser una fecha real dentro del mes.
 func (s *Store) PostEntry(posting Posting) (int64, error) {
+	if err := s.guardOpen(posting.Month); err != nil {
+		return 0, err
+	}
+
 	clean, err := s.checkPosting(posting)
 	if err != nil {
 		return 0, err
@@ -177,6 +181,12 @@ func (s *Store) CheckEntries(postings []Posting) map[int]error {
 
 // PostEntries registra varios asientos todo o nada: si uno falla, ninguno se guarda y el error dice cuál.
 func (s *Store) PostEntries(postings []Posting) ([]int64, error) {
+	for _, posting := range postings {
+		if err := s.guardOpen(posting.Month); err != nil {
+			return nil, err
+		}
+	}
+
 	cleaned := make([]cleanPosting, len(postings))
 
 	for i, posting := range postings {
@@ -246,6 +256,14 @@ func (s *Store) Postings(month string) ([]Posting, error) {
 
 // Unpost quita un asiento registrado a mano.
 func (s *Store) Unpost(id int64) error {
+	if month, err := s.monthOf("postings", id); err != nil {
+		return err
+	} else if month != "" {
+		if err := s.guardOpen(month); err != nil {
+			return err
+		}
+	}
+
 	tx, err := s.db.Begin()
 	if err != nil {
 		return err
@@ -273,6 +291,10 @@ func (s *Store) Unpost(id int64) error {
 // SetOpening fija el saldo de apertura de un mes: el primero que se lleva, o cuando se empieza desde un saldo contado.
 func (s *Store) SetOpening(month string, balance accounting.Balance) error {
 	balance = accounting.NewBalance(balance.VES, balance.USD, balance.COP)
+
+	if err := s.guardOpen(month); err != nil {
+		return err
+	}
 
 	var exists int
 	if err := s.db.QueryRow("SELECT COUNT(*) FROM months WHERE month = ?", month).Scan(&exists); err != nil {

@@ -186,6 +186,10 @@ func (s *Store) Emergencies() ([]EmergencyRecord, error) {
 
 // SetConvention cambia el nivel al que va la convención de un mes: distrito, región o nación.
 func (s *Store) SetConvention(month string, level engine.Level) error {
+	if err := s.guardOpen(month); err != nil {
+		return err
+	}
+
 	if !level.Valid() || level == engine.LevelSector {
 		return errors.New("la convención va al distrito, la región o el nivel nacional")
 	}

@@ -130,6 +130,10 @@ func (s *Store) RecordExchange(exchange Exchange) (int64, error) {
 		return 0, err
 	}
 
+	if err := s.guardOpen(exchange.Month); err != nil {
+		return 0, err
+	}
+
 	// El saldo se calcula antes de abrir la transacción: la base usa una sola conexión.
 	result, err := s.build(exchange.Month, 0)
 	if err != nil {
@@ -195,6 +199,14 @@ func (s *Store) Exchanges(month string) ([]Exchange, error) {
 
 // DeleteExchange anula un cambio de divisas.
 func (s *Store) DeleteExchange(id int64) error {
+	if month, err := s.monthOf("exchanges", id); err != nil {
+		return err
+	} else if month != "" {
+		if err := s.guardOpen(month); err != nil {
+			return err
+		}
+	}
+
 	deleted, err := s.db.Exec("DELETE FROM exchanges WHERE id = ?", id)
 	if err != nil {
 		return err

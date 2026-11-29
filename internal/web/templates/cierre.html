@@ -1,0 +1,86 @@
+{{define "content"}}
+<div class="titulo-pagina">
+  <h1>Cierre de {{.Label}}</h1>
+  <a class="boton" href="/">Inicio</a>
+</div>
+{{template "month-tabs" .}}
+
+{{if .Book}}
+<section class="panel panel-aviso"><h2>Mes de historial</h2><p>Este mes viene del libro del tesorero: ya es historia y no se cierra aquí.</p></section>
+{{else}}
+{{with .Review}}
+{{if .Closure}}
+<section class="panel">
+  <h2>Mes cerrado</h2>
+  <p>Se cerró el {{$.ClosedOn}}. Ya no admite cambios: ni reportes, ni asientos, ni cambios de divisas, ni pagos de deducciones.</p>
+  <div class="tabla-wrap">
+    <table class="tabla">
+      <thead><tr><th scope="col">Saldo de cierre</th><th scope="col" class="num">Bolívares</th><th scope="col" class="num">Dólares</th><th scope="col" class="num">Pesos</th></tr></thead>
+      <tbody><tr><th scope="row" data-label="Saldo">Con este saldo abre el mes siguiente</th><td class="num" data-label="Bolívares">{{monto "VES" .Closure.Closing.VES}}</td><td class="num" data-label="Dólares">{{monto "USD" .Closure.Closing.USD}}</td><td class="num" data-label="Pesos">{{monto "COP" .Closure.Closing.COP}}</td></tr></tbody>
+    </table>
+  </div>
+  <details class="desplegable">
+    <summary>Reabrir el mes para corregirlo</summary>
+    <p class="ayuda">Al reabrirlo podrá cambiarlo de nuevo. Después tendrá que volver a cerrarlo.</p>
+    <form method="post" action="/meses/{{$.Mes}}/cierre/reabrir" class="formulario">
+      <input type="hidden" name="csrf" value="{{$.Base.CSRF}}">
+      <button class="boton boton-peligro" type="submit">Reabrir el mes</button>
+    </form>
+  </details>
+</section>
+{{else}}
+<p class="sub">Al cerrar, el saldo queda fijo y el mes siguiente abre con él. Revise esto antes.</p>
+
+{{if .NoOpening}}
+<div class="aviso aviso-error" role="alert">Falta el saldo de apertura: fíjelo en <a href="/meses/{{$.Mes}}/contabilidad">Contabilidad</a> para poder cerrar.</div>
+{{else}}
+<section class="panel">
+  <h2>Saldo con que cerraría</h2>
+  <div class="tabla-wrap">
+    <table class="tabla">
+      <thead><tr><th scope="col">Concepto</th><th scope="col" class="num">Bolívares</th><th scope="col" class="num">Dólares</th><th scope="col" class="num">Pesos</th></tr></thead>
+      <tbody>
+        <tr><th scope="row" data-label="Concepto">Apertura</th><td class="num" data-label="Bolívares">{{monto "VES" .Statement.Opening.VES}}</td><td class="num" data-label="Dólares">{{monto "USD" .Statement.Opening.USD}}</td><td class="num" data-label="Pesos">{{monto "COP" .Statement.Opening.COP}}</td></tr>
+        <tr><th scope="row" data-label="Concepto">Ingresos</th><td class="num" data-label="Bolívares">{{monto "VES" .Statement.Income.VES}}</td><td class="num" data-label="Dólares">{{monto "USD" .Statement.Income.USD}}</td><td class="num" data-label="Pesos">{{monto "COP" .Statement.Income.COP}}</td></tr>
+        <tr><th scope="row" data-label="Concepto">Cambio de divisas</th><td class="num" data-label="Bolívares">{{monto "VES" .Statement.Exchange.VES}}</td><td class="num" data-label="Dólares">{{monto "USD" .Statement.Exchange.USD}}</td><td class="num" data-label="Pesos">{{monto "COP" .Statement.Exchange.COP}}</td></tr>
+        <tr><th scope="row" data-label="Concepto">Egresos</th><td class="num" data-label="Bolívares">{{monto "VES" .Statement.Expense.VES}}</td><td class="num" data-label="Dólares">{{monto "USD" .Statement.Expense.USD}}</td><td class="num" data-label="Pesos">{{monto "COP" .Statement.Expense.COP}}</td></tr>
+      </tbody>
+      <tfoot>
+        <tr><th scope="row" data-label="Concepto">Cierre</th><td class="num" data-label="Bolívares">{{monto "VES" .Statement.Closing.VES}}</td><td class="num" data-label="Dólares">{{monto "USD" .Statement.Closing.USD}}</td><td class="num" data-label="Pesos">{{monto "COP" .Statement.Closing.COP}}</td></tr>
+      </tfoot>
+    </table>
+  </div>
+  <p class="ayuda">{{.Postings}} asientos y {{.Exchanges}} cambios de divisas registrados en el mes.</p>
+</section>
+{{end}}
+
+{{if .Negative}}
+<div class="aviso aviso-error" role="alert">El saldo quedaría negativo en {{range $i, $name := .Negative}}{{if $i}} y {{end}}{{$name}}{{end}}. Registre el cambio de divisas que falta en <a href="/meses/{{$.Mes}}/asientos">Asientos</a> o corrija un egreso.</div>
+{{end}}
+
+{{if .Pending}}
+<section class="panel panel-aviso">
+  <h2>Deducciones por pagar</h2>
+  <p>Una vez cerrado el mes ya no podrá pagarlas desde aquí.</p>
+  <ul>
+    {{range .Pending}}<li>{{.Label}}: {{monto "VES" .Pending.VES}} · {{monto "USD" .Pending.USD}} · {{monto "COP" .Pending.COP}}</li>{{end}}
+  </ul>
+  <p><a class="boton" href="/meses/{{$.Mes}}/envios">Ir a Envíos</a></p>
+</section>
+{{end}}
+
+{{if .CanClose}}
+<form method="post" action="/meses/{{$.Mes}}/cierre" class="formulario">
+  <input type="hidden" name="csrf" value="{{$.Base.CSRF}}">
+  {{if .Pending}}
+  <div class="campo campo-ancho">
+    <label><input type="checkbox" name="aceptar_pendientes" value="si" required> Entiendo que cerraré el mes con deducciones sin pagar.</label>
+  </div>
+  {{end}}
+  <button class="boton boton-principal" type="submit">Cerrar {{$.Label}}</button>
+</form>
+{{end}}
+{{end}}
+{{end}}
+{{end}}
+{{end}}

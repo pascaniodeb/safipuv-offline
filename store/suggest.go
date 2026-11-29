@@ -108,6 +108,10 @@ func concept(item Suggestion, all []Suggestion) string {
 // PostSuggestions asienta los envíos sugeridos de un mes en la moneda elegida, todos o ninguno. Un mes que vino del
 // libro no se asienta, y un mes que ya tiene asientos en E-121, E-122 o E-123 tampoco, para no duplicarlos.
 func (s *Store) PostSuggestions(month, currency string) ([]int64, error) {
+	if err := s.guardOpen(month); err != nil {
+		return nil, err
+	}
+
 	suggestions, err := s.Suggest(month, currency)
 	if err != nil {
 		return nil, err

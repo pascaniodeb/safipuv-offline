@@ -56,6 +56,7 @@ for (const href of await page.$$eval('a[href]', links => links.map(link => new U
     routes.add(`${href}/asientos`);
     routes.add(`${href}/envios`);
     routes.add(`${href}/matriz`);
+    routes.add(`${href}/cierre`);
   }
 }
 

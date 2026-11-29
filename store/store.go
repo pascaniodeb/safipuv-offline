@@ -177,7 +177,7 @@ CREATE TABLE exchanges (
 CREATE INDEX exchanges_month_index ON exchanges (month, id);
 `
 
-var migrations = []string{schemaV1, schemaV2, schemaV3, schemaV4, schemaV5, schemaV6, schemaV7}
+var migrations = []string{schemaV1, schemaV2, schemaV3, schemaV4, schemaV5, schemaV6, schemaV7, schemaV8}
 
 // SchemaVersion es la versión del esquema. Una base más nueva que el programa no se abre.
 var SchemaVersion = len(migrations)

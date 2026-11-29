@@ -1048,3 +1048,101 @@ func (s *Server) handleCambioAnularPost(w http.ResponseWriter, r *http.Request) 
 	s.addFlash(r, "ok", "Cambio de divisas anulado.")
 	http.Redirect(w, r, "/meses/"+mes+"/asientos", http.StatusSeeOther)
 }
+
+// handleCierre muestra la revisión para cerrar el mes, o su cierre si ya está cerrado.
+func (s *Server) handleCierre(w http.ResponseWriter, r *http.Request) {
+	mes := r.PathValue("mes")
+	overview, ok, err := s.monthOverview(mes)
+	if err != nil {
+		s.renderError(w, r, http.StatusInternalServerError, err.Error())
+		return
+	}
+	if !ok {
+		s.renderError(w, r, http.StatusNotFound, "Ese mes no está en la base.")
+		return
+	}
+
+	data := cierreData{Base: s.base(r, "Cierre de "+app.MonthLabel(mes), ""), Mes: mes, Label: app.MonthLabel(mes), Section: "cierre", Book: overview.FromBook}
+	if !overview.FromBook {
+		data.Review, err = app.ReviewClose(s.cfg.Store, mes)
+		if err != nil {
+			s.renderError(w, r, http.StatusInternalServerError, err.Error())
+			return
+		}
+		if data.Review.Closure != nil {
+			data.ClosedOn = app.LongDateLabel(data.Review.Closure.ClosedAt)
+		}
+	}
+
+	s.render(w, r, "cierre", data)
+}
+
+// handleCierrePost cierra el mes: el saldo no puede ser negativo, y si quedan deducciones por pagar hay que aceptarlo.
+func (s *Server) handleCierrePost(w http.ResponseWriter, r *http.Request) {
+	mes := r.PathValue("mes")
+	if !monthShape.MatchString(mes) {
+		s.renderError(w, r, http.StatusNotFound, "Ese mes no existe.")
+		return
+	}
+	if err := r.ParseForm(); err != nil {
+		http.Error(w, "Formulario inválido.", http.StatusBadRequest)
+		return
+	}
+	if !s.checkCSRF(r) {
+		http.Error(w, "Sesión inválida: vuelva a entrar con el código de acceso.", http.StatusForbidden)
+		return
+	}
+
+	back := "/meses/" + mes + "/cierre"
+
+	review, err := app.ReviewClose(s.cfg.Store, mes)
+	if err != nil {
+		if errors.Is(err, store.ErrNoMonth) {
+			s.renderError(w, r, http.StatusNotFound, "Ese mes no está en la base.")
+			return
+		}
+		s.addFlash(r, "error", err.Error())
+		http.Redirect(w, r, back, http.StatusSeeOther)
+		return
+	}
+
+	if len(review.Pending) > 0 && r.PostFormValue("aceptar_pendientes") != "si" {
+		s.addFlash(r, "error", "Quedan deducciones por pagar: pague o acepte cerrar con ellas pendientes.")
+		http.Redirect(w, r, back, http.StatusSeeOther)
+		return
+	}
+
+	if _, err := app.CloseMonth(s.cfg.Store, mes); err != nil {
+		s.addFlash(r, "error", err.Error())
+		http.Redirect(w, r, back, http.StatusSeeOther)
+		return
+	}
+
+	s.addFlash(r, "ok", "Mes cerrado: el mes siguiente abre con este saldo.")
+	http.Redirect(w, r, back, http.StatusSeeOther)
+}
+
+// handleCierreReabrirPost reabre un mes cerrado para corregirlo.
+func (s *Server) handleCierreReabrirPost(w http.ResponseWriter, r *http.Request) {
+	mes := r.PathValue("mes")
+	if !monthShape.MatchString(mes) {
+		s.renderError(w, r, http.StatusNotFound, "Ese mes no existe.")
+		return
+	}
+	if err := r.ParseForm(); err != nil {
+		http.Error(w, "Formulario inválido.", http.StatusBadRequest)
+		return
+	}
+	if !s.checkCSRF(r) {
+		http.Error(w, "Sesión inválida: vuelva a entrar con el código de acceso.", http.StatusForbidden)
+		return
+	}
+
+	if err := app.ReopenMonth(s.cfg.Store, mes); err != nil {
+		s.addFlash(r, "error", err.Error())
+	} else {
+		s.addFlash(r, "ok", "Mes reabierto: ya puede corregirlo.")
+	}
+
+	http.Redirect(w, r, "/meses/"+mes+"/cierre", http.StatusSeeOther)
+}
