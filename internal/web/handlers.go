@@ -488,6 +488,11 @@ func (s *Server) handleAsientos(w http.ResponseWriter, r *http.Request) {
 			s.renderError(w, r, http.StatusInternalServerError, err.Error())
 			return
 		}
+		data.Exchanges, err = s.cfg.Store.Exchanges(mes)
+		if err != nil {
+			s.renderError(w, r, http.StatusInternalServerError, err.Error())
+			return
+		}
 		for _, code := range legacy.V4SectorCodes() {
 			if code != "I-100" {
 				data.Accounts = append(data.Accounts, code)
@@ -967,4 +972,79 @@ func (s *Server) handleStatic(w http.ResponseWriter, r *http.Request) {
 	}
 
 	_, _ = w.Write(data)
+}
+
+// handleCambioPost registra un cambio de divisas del mes; las reglas (monedas distintas, montos, sin sobregiro) viven en el almacén.
+func (s *Server) handleCambioPost(w http.ResponseWriter, r *http.Request) {
+	mes := r.PathValue("mes")
+	if !monthShape.MatchString(mes) {
+		s.renderError(w, r, http.StatusNotFound, "Ese mes no existe.")
+		return
+	}
+	if err := r.ParseForm(); err != nil {
+		http.Error(w, "Formulario inválido.", http.StatusBadRequest)
+		return
+	}
+	if !s.checkCSRF(r) {
+		http.Error(w, "Sesión inválida: vuelva a entrar con el código de acceso.", http.StatusForbidden)
+		return
+	}
+
+	_, err := app.RecordExchange(s.cfg.Store, mes, app.ExchangeRequest{
+		Date: r.PostFormValue("fecha"), Description: r.PostFormValue("descripcion"),
+		FromCurrency: r.PostFormValue("entrego_moneda"), FromAmount: r.PostFormValue("entrego_monto"),
+		ToCurrency: r.PostFormValue("recibio_moneda"), ToAmount: r.PostFormValue("recibio_monto"),
+	})
+	if err != nil {
+		if errors.Is(err, store.ErrNoMonth) {
+			s.renderError(w, r, http.StatusNotFound, "Ese mes no está en la base.")
+			return
+		}
+		s.addFlash(r, "error", err.Error())
+		http.Redirect(w, r, "/meses/"+mes+"/asientos", http.StatusSeeOther)
+		return
+	}
+
+	s.addFlash(r, "ok", "Cambio de divisas registrado.")
+	http.Redirect(w, r, "/meses/"+mes+"/asientos", http.StatusSeeOther)
+}
+
+// handleCambioAnularPost anula un cambio de divisas del mes por POST + PRG; comprueba que el cambio sea de ese mes.
+func (s *Server) handleCambioAnularPost(w http.ResponseWriter, r *http.Request) {
+	mes := r.PathValue("mes")
+	if !monthShape.MatchString(mes) {
+		s.renderError(w, r, http.StatusNotFound, "Ese mes no existe.")
+		return
+	}
+	if err := r.ParseForm(); err != nil {
+		http.Error(w, "Formulario inválido.", http.StatusBadRequest)
+		return
+	}
+	if !s.checkCSRF(r) {
+		http.Error(w, "Sesión inválida: vuelva a entrar con el código de acceso.", http.StatusForbidden)
+		return
+	}
+
+	id, err := strconv.ParseInt(r.PathValue("id"), 10, 64)
+	exchanges, listErr := s.cfg.Store.Exchanges(mes)
+	if err != nil || listErr != nil {
+		s.renderError(w, r, http.StatusNotFound, "Ese cambio de divisas no existe en este mes.")
+		return
+	}
+	found := false
+	for _, exchange := range exchanges {
+		found = found || exchange.ID == id
+	}
+	if !found {
+		s.renderError(w, r, http.StatusNotFound, "Ese cambio de divisas no existe en este mes.")
+		return
+	}
+	if err := s.cfg.Store.DeleteExchange(id); err != nil {
+		s.addFlash(r, "error", err.Error())
+		http.Redirect(w, r, "/meses/"+mes+"/asientos", http.StatusSeeOther)
+		return
+	}
+
+	s.addFlash(r, "ok", "Cambio de divisas anulado.")
+	http.Redirect(w, r, "/meses/"+mes+"/asientos", http.StatusSeeOther)
 }

@@ -115,7 +115,13 @@ type AccountingView struct {
 	Opening   accounting.Balance
 	Income    accounting.Balance
 	Expense   accounting.Balance
+	Exchange  accounting.Balance // efecto de los cambios de divisas; ya está en el cierre
 	Closing   accounting.Balance
+}
+
+// HasExchange dice si el mes tiene cambios de divisas que mostrar en el resumen.
+func (v *AccountingView) HasExchange() bool {
+	return v.Statement != nil && (v.Exchange.VES.Sign() != 0 || v.Exchange.USD.Sign() != 0 || v.Exchange.COP.Sign() != 0)
 }
 
 // Accounting consulta la contabilidad o devuelve una vista de solo lectura para un mes del libro.
@@ -137,7 +143,7 @@ func Accounting(db *store.Store, month string) (*AccountingView, error) {
 
 	return &AccountingView{
 		Month: month, Statement: result,
-		Opening: result.Opening, Income: result.Income, Expense: result.Expense, Closing: result.Closing,
+		Opening: result.Opening, Income: result.Income, Expense: result.Expense, Exchange: result.Exchange, Closing: result.Closing,
 	}, nil
 }
 
@@ -154,6 +160,36 @@ func SetOpening(db *store.Store, month string, balance accounting.Balance) error
 // PostEntry registra un asiento mediante las reglas únicas del almacén.
 func PostEntry(db *store.Store, posting store.Posting) (int64, error) {
 	return db.PostEntry(posting)
+}
+
+// ExchangeRequest es lo que el tesorero escribe para un cambio de divisas: entregó un monto en una moneda y recibió otro
+// en otra. Las monedas son ves, usd o cop; los montos se escriben como en Venezuela (1.234,56).
+type ExchangeRequest struct {
+	Date         string
+	FromCurrency string
+	FromAmount   string
+	ToCurrency   string
+	ToAmount     string
+	Description  string
+}
+
+// RecordExchange registra un cambio de divisas en el mes mediante las reglas únicas del almacén (sin sobregiro).
+func RecordExchange(db *store.Store, month string, request ExchangeRequest) (int64, error) {
+	from, err := ParseVEAmount(request.FromAmount)
+	if err != nil {
+		return 0, fmt.Errorf("lo que entregó: %w", err)
+	}
+
+	to, err := ParseVEAmount(request.ToAmount)
+	if err != nil {
+		return 0, fmt.Errorf("lo que recibió: %w", err)
+	}
+
+	return db.RecordExchange(store.Exchange{
+		Month: month, Date: strings.TrimSpace(request.Date), Description: request.Description,
+		FromCurrency: strings.ToLower(request.FromCurrency), From: from,
+		ToCurrency: strings.ToLower(request.ToCurrency), To: to,
+	})
 }
 
 // Unpost anula un asiento manual mediante las reglas únicas del almacén.

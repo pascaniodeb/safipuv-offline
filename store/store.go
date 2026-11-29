@@ -159,7 +159,25 @@ CREATE INDEX deduction_payments_posting ON deduction_payments(posting_id);
 `
 
 // migrations son los pasos del esquema, en orden: el paso n lleva la base de la versión n-1 a la n.
-var migrations = []string{schemaV1, schemaV2, schemaV3, schemaV4, schemaV5, schemaV6}
+// schemaV7 guarda los cambios de divisas que el tesorero registra en el mes: entregó un monto en una moneda y recibió
+// otro en otra. La caja baja en la entregada y sube en la recibida; no se mezcla con los asientos de las cuentas.
+const schemaV7 = `
+CREATE TABLE exchanges (
+	id            INTEGER PRIMARY KEY,
+	month         TEXT NOT NULL REFERENCES months(month),
+	date          TEXT NOT NULL,
+	from_currency TEXT NOT NULL CHECK (from_currency IN ('ves', 'usd', 'cop')),
+	from_amount   TEXT NOT NULL,
+	to_currency   TEXT NOT NULL CHECK (to_currency IN ('ves', 'usd', 'cop')),
+	to_amount     TEXT NOT NULL,
+	description   TEXT NOT NULL,
+	created_at    TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%SZ', 'now')),
+	CHECK (from_currency <> to_currency)
+);
+CREATE INDEX exchanges_month_index ON exchanges (month, id);
+`
+
+var migrations = []string{schemaV1, schemaV2, schemaV3, schemaV4, schemaV5, schemaV6, schemaV7}
 
 // SchemaVersion es la versión del esquema. Una base más nueva que el programa no se abre.
 var SchemaVersion = len(migrations)

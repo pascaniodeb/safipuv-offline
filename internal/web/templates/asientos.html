@@ -42,6 +42,75 @@
 </section>
 
 <section class="panel">
+  <h2>Cambio de divisas</h2>
+  <p class="sub">Si entregó una moneda y recibió otra (por ejemplo, cambió pesos por dólares para pagar una deducción), regístrelo aquí: la caja baja en la que entregó y sube en la que recibió. No puede entregar más de lo que hay en caja.</p>
+  {{if .Exchanges}}
+  <div class="tabla-wrap">
+    <table class="tabla">
+      <thead><tr><th scope="col">Fecha</th><th scope="col">Entregó</th><th scope="col">Recibió</th><th scope="col">Descripción</th><th scope="col">Acción</th></tr></thead>
+      <tbody>
+        {{range .Exchanges}}
+        <tr>
+          <td data-label="Fecha">{{dateLabel .Date}}</td>
+          <td class="num" data-label="Entregó">{{monto (currencyCode .FromCurrency) .From}}</td>
+          <td class="num" data-label="Recibió">{{monto (currencyCode .ToCurrency) .To}}</td>
+          <td data-label="Descripción">{{.Description}}</td>
+          <td data-label="Acción">
+            <details class="desplegable">
+              <summary>Anular</summary>
+              <form method="post" action="/meses/{{$.Mes}}/cambios/{{.ID}}/anular" class="formulario">
+                <input type="hidden" name="csrf" value="{{$.Base.CSRF}}">
+                <button class="boton boton-peligro" type="submit">Confirmar la anulación</button>
+              </form>
+            </details>
+          </td>
+        </tr>
+        {{end}}
+      </tbody>
+    </table>
+  </div>
+  {{end}}
+  <form method="post" action="/meses/{{.Mes}}/cambios" class="formulario">
+    <input type="hidden" name="csrf" value="{{.Base.CSRF}}">
+    <div class="rejilla-form">
+      <div class="campo">
+        <label for="cambio-entrego-monto">Monto que entregó</label>
+        <input id="cambio-entrego-monto" name="entrego_monto" inputmode="decimal" autocomplete="off" required>
+      </div>
+      <div class="campo">
+        <label for="cambio-entrego-moneda">Moneda que entregó</label>
+        <select id="cambio-entrego-moneda" name="entrego_moneda">
+          <option value="cop">Pesos</option>
+          <option value="usd">Dólares</option>
+          <option value="ves">Bolívares</option>
+        </select>
+      </div>
+      <div class="campo">
+        <label for="cambio-recibio-monto">Monto que recibió</label>
+        <input id="cambio-recibio-monto" name="recibio_monto" inputmode="decimal" autocomplete="off" required>
+      </div>
+      <div class="campo">
+        <label for="cambio-recibio-moneda">Moneda que recibió</label>
+        <select id="cambio-recibio-moneda" name="recibio_moneda">
+          <option value="usd">Dólares</option>
+          <option value="cop">Pesos</option>
+          <option value="ves">Bolívares</option>
+        </select>
+      </div>
+      <div class="campo">
+        <label for="cambio-fecha">Fecha</label>
+        <input id="cambio-fecha" type="date" name="fecha">
+      </div>
+      <div class="campo">
+        <label for="cambio-descripcion">Descripción</label>
+        <input id="cambio-descripcion" name="descripcion" maxlength="300" autocomplete="off">
+      </div>
+    </div>
+    <button class="boton boton-principal" type="submit">Registrar el cambio</button>
+  </form>
+</section>
+
+<section class="panel">
   <h2>Importar los egresos desde Excel</h2>
   <p class="sub">Use la hoja de contabilidad (la misma que descarga al final del mes), con los egresos de {{.Label}} en su columna: se registran todos o ninguno. Los ingresos no hacen falta, ya se calculan solos.</p>
   <p><a class="boton" href="/plantillas/contabilidad.xlsx?mes={{.Mes}}">Descargar la hoja de contabilidad</a></p>

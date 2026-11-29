@@ -124,14 +124,15 @@ type contabilidadData struct {
 }
 
 type asientosData struct {
-	Base     baseData
-	Mes      string
-	Label    string
-	Section  string
-	FromBook bool
-	Notice   string
-	Postings []store.Posting
-	Accounts []string
+	Base      baseData
+	Mes       string
+	Label     string
+	Section   string
+	FromBook  bool
+	Notice    string
+	Postings  []store.Posting
+	Accounts  []string
+	Exchanges []store.Exchange
 }
 
 type anularAsientoData struct {

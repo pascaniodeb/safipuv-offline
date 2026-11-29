@@ -302,8 +302,12 @@ type Result struct {
 	Opening   accounting.Balance
 	Income    accounting.Balance // sin la apertura
 	Expense   accounting.Balance
+	Exchange  accounting.Balance // efecto neto de los cambios de divisas: baja lo entregado, sube lo recibido
 	Closing   accounting.Balance
 }
+
+// exchangeAccount es la cuenta de la hoja donde el efecto de los cambios de divisas va con su signo, como en v4.
+const exchangeAccount = "I-112"
 
 // fromBook dice si el mes vino del libro del tesorero: trae contabilidad del libro o, aunque el libro no la tuviera,
 // entradas suyas. Sus meses se importan como historia y se reemplazan al reimportar el libro.
@@ -534,7 +538,14 @@ func (s *Store) build(month string, depth int) (*Result, error) {
 		}
 	}
 
-	result.Closing = opening.Plus(result.Income).Minus(result.Expense)
+	exchange, err := s.exchangeNet(month)
+	if err != nil {
+		return nil, err
+	}
+
+	result.Exchange = exchange
+	result.foldExchange(exchange)
+	result.Closing = opening.Plus(result.Income).Plus(exchange).Minus(result.Expense)
 
 	var year, number int
 	if _, err := fmt.Sscanf(month, "%d-%d", &year, &number); err == nil {
@@ -543,4 +554,28 @@ func (s *Store) build(month string, depth int) (*Result, error) {
 	}
 
 	return result, nil
+}
+
+// foldExchange pone el efecto de los cambios de divisas en la hoja, con su signo, dentro de la cuenta de otros ingresos:
+// así la hoja oficial (que no tiene una fila aparte) cuadra con el mismo saldo de cierre.
+func (r *Result) foldExchange(net accounting.Balance) {
+	if net.VES.Sign() == 0 && net.USD.Sign() == 0 && net.COP.Sign() == 0 {
+		return
+	}
+
+	for i := range r.Statement.Lines {
+		line := &r.Statement.Lines[i]
+		if line.Code != exchangeAccount {
+			continue
+		}
+
+		sum := accounting.NewBalance(line.VES, line.USD, line.COP).Plus(net)
+		line.VES, line.USD, line.COP = sum.VES, sum.USD, sum.COP
+		line.Reference = strings.TrimSpace(line.Reference + "; INCLUYE CAMBIO DE DIVISAS")
+		line.Reference = strings.TrimPrefix(line.Reference, "; ")
+
+		return
+	}
+
+	r.Statement.Lines = append(r.Statement.Lines, contabilidad.Line{Code: exchangeAccount, Reference: "CAMBIO DE DIVISAS", VES: net.VES, USD: net.USD, COP: net.COP})
 }

@@ -75,6 +75,7 @@
       <tbody>
         <tr><th scope="row" data-label="Concepto">Apertura</th><td class="num" data-label="Bolívares">{{monto "VES" .View.Opening.VES}}</td><td class="num" data-label="Dólares">{{monto "USD" .View.Opening.USD}}</td><td class="num" data-label="Pesos">{{monto "COP" .View.Opening.COP}}</td></tr>
         <tr><th scope="row" data-label="Concepto">Ingresos</th><td class="num" data-label="Bolívares">{{monto "VES" .View.Income.VES}}</td><td class="num" data-label="Dólares">{{monto "USD" .View.Income.USD}}</td><td class="num" data-label="Pesos">{{monto "COP" .View.Income.COP}}</td></tr>
+        {{if .View.HasExchange}}<tr><th scope="row" data-label="Concepto">Cambio de divisas</th><td class="num" data-label="Bolívares">{{monto "VES" .View.Exchange.VES}}</td><td class="num" data-label="Dólares">{{monto "USD" .View.Exchange.USD}}</td><td class="num" data-label="Pesos">{{monto "COP" .View.Exchange.COP}}</td></tr>{{end}}
         <tr><th scope="row" data-label="Concepto">Egresos</th><td class="num" data-label="Bolívares">{{monto "VES" .View.Expense.VES}}</td><td class="num" data-label="Dólares">{{monto "USD" .View.Expense.USD}}</td><td class="num" data-label="Pesos">{{monto "COP" .View.Expense.COP}}</td></tr>
       </tbody>
       <tfoot>
